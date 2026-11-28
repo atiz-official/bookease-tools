@@ -173,7 +173,7 @@ async function load() {
   const items = audit(d);
   const reviewLink = `https://search.google.com/local/writereview?placeid=${encodeURIComponent(P)}`;
   $('app').innerHTML = `
-  ${PUBLIC ? '' : '<p class="preview">ตัวอย่างหน้าเว็บร้าน · ทำให้เจ้าของร้านดูก่อน · ยังไม่เผยแพร่</p>'}
+  ${PUBLIC ? '' : '<p class="preview">ตัวอย่างเว็บร้าน · เคลมเป็นของคุณ</p>'}
   <section class="hero">${photos[0] ? `<img src="${photoUrl(photos[0].name)}" alt="${esc(d.name)}">` : ''}
     <div class="t"><h1>${esc(d.name)}</h1><p>${esc([kind, near].filter(Boolean).join(' · '))}</p></div></section>
   <div class="body">
