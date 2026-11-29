@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <!-- The report is ONE image (Art 2026-11-29): always laid out 1280 wide, so a phone shows the whole page at once. -->
 <meta name="viewport" content="width=1280">
+<!-- A computer window narrower than 1280 shrinks the page to fit instead of scrolling sideways (phones already zoom out
+     through the viewport above; the cloud photographs it at 1280, so the LINE picture does not change). -->
+<script>(function () { const fit = () => { const w = document.documentElement.clientWidth; document.documentElement.style.zoom = w && w < 1280 ? String(w / 1280) : ''; }; addEventListener('resize', fit); addEventListener('DOMContentLoaded', fit); })();</script>
 <title>Radar</title>
 <!-- Radar one-image report v12 for clinics (radar.bookease.co/clinic/?r=<id>). Design locked in atiz-ops/LOCKED-DESIGNS.md:
      one search word and area on the whole page, every picture real, red = now, blue = after we help, owner copy only
@@ -125,6 +128,27 @@ h2{font:800 27px/1.4 Sarabun}h2 u{text-decoration-color:var(--blue);text-underli
     setTimeout(() => poll(id, n + 1), n < 40 ? 4000 : 15000);
   }
 
+  // The LINE picture is made a minute after the report is ready (the cloud photographs this page). Add its button when
+  // it lands, without redrawing the page; give up after ~4 minutes (the report is fine without it).
+  async function waitForImage(id, n = 0) {
+    if (n > 40) return;
+    try {
+      const r = await fetch(`${API}/clinic/view?id=${id}`, { cache: 'no-store' });
+      const v = r.ok ? await r.json() : null;
+      if (v && v.result && v.result.img && v.result.img.report) {
+        const acts = document.querySelector('.acts');
+        if (acts && !acts.querySelector('a')) {
+          const a = document.createElement('a');
+          a.href = `${API}/clinic/img?id=${id}&n=report.jpg`; a.target = '_blank'; a.textContent = 'ภาพส่ง LINE';
+          a.download = `Radar-${(v.result.place && v.result.place.name) || 'clinic'}.jpg`;
+          acts.insertBefore(a, $('share'));
+        }
+        return;
+      }
+    } catch (e) { console.error('[radar] wait image', e); }
+    setTimeout(() => waitForImage(id, n + 1), 6000);
+  }
+
   // Shop Radar's own report for the 9 points and the search volume (saved 7 days, so it is asked for once a week).
   async function shopRadar(pid) {
     try {
@@ -234,6 +258,7 @@ h2{font:800 27px/1.4 Sarabun}h2 u{text-decoration-color:var(--blue);text-underli
         <div class="cta"><a class="ln" href="${line('สนใจ Radar ของ')}" target="_blank" rel="noopener">LINE @drease</a><a class="tel" href="tel:0926414296">โทร 092-641-4296</a></div></section></div>
     <div class="foot">ข้อมูลจาก Google Maps · ${E(thDay(r.checkedAt))}</div>`;
     show('report');
+    if (!r.img.report) waitForImage(v.id);
     document.title = `Radar · ${name}`;
     $('sq').value = name;
 
