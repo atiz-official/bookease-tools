@@ -193,7 +193,11 @@ async function load() {
   if (!ID.test(B)) { $('app').innerHTML = '<p class="err">ไม่พบอาคาร · เปิดจากรายงาน Shop Radar แล้วกด "ร้านบริการใกล้ฉัน"</p>'; return; }
   // The registry record: made once per building (its code is the QR's address on bookease.co, so it never changes).
   try { rec = await post('/building/get', { b: B }); }
-  catch (e) { if (e.status !== 404) throw e; rec = await post('/building/save', { b: B }); }
+  catch (e) {
+    if (e.status !== 404) throw e;
+    // A preview never creates a building (Art 2026-11-29: previews had made public pages for places nobody asked).
+    rec = VIEW ? { code: '', picks: [], photos: {} } : await post('/building/save', { b: B });
+  }
   // A reader who scanned an old Radar menu QR, or opened a shared link: the phone page is on bookease.co now.
   if (!EDIT && !VIEW) { hit(B, 'view', VIA); location.replace(PHONE_PAGE + rec.code); return; }
 
@@ -317,7 +321,7 @@ function panelHtml() {
 function render() {
   renderStatus();
   $('app').innerHTML = `<div class="cols"${EDIT ? '' : ' style="grid-template-columns:1fr"'}>${EDIT ? panelHtml() : ''}<div class="fit" id="fit">${pageHtml()}</div></div>`;
-  try { new QRCode($('qr'), { text: PHONE_PAGE + rec.code, width: 600, height: 600, colorDark: '#0A0A0A', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M }); }
+  try { new QRCode($('qr'), { text: rec.code ? PHONE_PAGE + rec.code : `${location.origin}/directory/?b=${B}`, width: 600, height: 600, colorDark: '#0A0A0A', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M }); }
   catch (e) { console.error('[menu] qr', e); }
   fit();
   if (EDIT) wire();
