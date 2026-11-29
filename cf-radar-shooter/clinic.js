@@ -82,6 +82,11 @@ async function placePage(pg, placeId) {
   if (info.leftovers.length) throw new Error(`open/closed text still in picture: ${info.leftovers.join(' | ')}`);
   if (!info.rows.addr && !info.rows.stars) throw new Error('no clinic rows found (Google layout changed?)');
 
+  // Clean top of the clinic's page (name, stars, buttons) for the one-image report: no boxes, hours already hidden.
+  const h1Y = await pg.evaluate(() => { const h = document.querySelector('h1'); return h ? h.getBoundingClientRect().y : null; });
+  const headBot = info.rows.addr ? info.rows.addr.y - 6 : (h1Y || 0) + 250;
+  const headJpg = h1Y == null ? null : await pg.screenshot({ type: 'jpeg', quality: 84, clip: { x: 80, y: Math.max(0, h1Y - 12), width: 408, height: Math.min(270, Math.max(120, headBot - h1Y + 12)) } });
+
   // Clean crop of the info rows (address → website/phone/booking row) for action card "ตอนนี้".
   const infoRows = [info.rows.addr, info.rows.linkRow, info.rows.web, info.rows.phone].filter(Boolean);
   const rowsTop = Math.min(...infoRows.map((b) => b.y)) - 8, rowsBot = Math.max(...infoRows.map((b) => b.y + b.h)) + 8;
@@ -111,7 +116,7 @@ async function placePage(pg, placeId) {
   const all = [info.rows.stars, info.rows.partner, info.rows.linkRow, info.rows.web, info.rows.phone, info.rows.addr, info.rows.claim].filter(Boolean);
   const bottom = Math.min(1500, Math.max(400, ...all.map((b) => b.y + b.h)) + 30);
   const pageJpg = await pg.screenshot({ type: 'jpeg', quality: 82, clip: { x: 50, y: info.top, width: 476, height: bottom - info.top } });
-  return { info, pageJpg, rowsJpg, claimJpg, marks: marks.map(({ n, key, text }) => ({ n, key, text })) };
+  return { info, pageJpg, headJpg, rowsJpg, claimJpg, marks: marks.map(({ n, key, text }) => ({ n, key, text })) };
 }
 
 // ── 2. a real Google Maps search, SEARCH_ROUNDS times ──────────────────────────────────────────────────────────
@@ -131,6 +136,7 @@ async function searchOnce(pg, term, placeId, here, withShot) {
     const al = star ? star.getAttribute('aria-label').replace(/,/g, '') : '';
     return { name: a.getAttribute('aria-label') || '', id: (a.href.match(/!19s(ChI[^!?&]+)/) || [])[1] || '',
       rating: al ? parseFloat((al.match(/[\d.]+/) || [])[0]) : null, reviews: al ? parseInt((al.match(/(\d+)\s*รีวิว/) || [])[1] || '', 10) || null : null,
+      web: ([...card.querySelectorAll('a[href^="http"]')].map((x) => x.href).find((h) => !/^https?:\/\/([a-z0-9-]+\.)*google\.[a-z.]+\//i.test(h)) || ''),
       ad: /ได้รับการสนับสนุน|Sponsored|โฆษณา/.test(card.textContent || '') };
   }).filter((r) => !r.ad));
   // Opening hours are never shown (Radar rule): hide every open/closed line in the result cards.
@@ -192,7 +198,33 @@ async function searchOnce(pg, term, placeId, here, withShot) {
     list = await read();
   }
   const at = list.findIndex((r) => r.id === placeId);
-  return { list: true, rank: at >= 0 ? at + 1 : null, seen: list.length, top: list.slice(0, 3), shot, boxed };
+  // Where the clinic really sits: its own row in the list (same load), with the rows around it. The box is drawn by the
+  // report page from these numbers, so Thai text is never painted into a picture.
+  let me = null, meJpg = null, ownJpg = null;
+  if (withShot && at >= 0) {
+    await pg.evaluate((pid) => {
+      const a = [...document.querySelectorAll('div[role="feed"] a.hfpxzc')].find((x) => x.href.includes(`!19s${pid}`));
+      a.parentElement.scrollIntoView({ block: 'center' });
+    }, placeId);
+    await pg.waitForTimeout(1500);
+    const still = await hideHours();
+    if (still.length) throw new Error(`open/closed text still in own-row picture: ${still.slice(0, 3).join(' | ')}`);
+    await pg.waitForTimeout(300);
+    // the purple box of the search picture must not appear here
+    const b = await pg.evaluate((pid) => {
+      document.querySelectorAll('body > div').forEach((d) => { if (/^3px solid/.test(d.style.border)) d.remove(); });
+      const a = [...document.querySelectorAll('div[role="feed"] a.hfpxzc')].find((x) => x.href.includes(`!19s${pid}`));
+      const r = a.parentElement.getBoundingClientRect(), f = document.querySelector('div[role="feed"]').getBoundingClientRect();
+      return { x: r.x, y: r.y, w: r.width, h: r.height, top: f.y, bottom: Math.min(1500, f.bottom) };
+    }, placeId);
+    const y0 = Math.max(b.top, b.y - 260), y1 = Math.min(b.bottom, b.y + b.h + 60);
+    if (b.w && b.y >= y0 && b.y + b.h <= y1 + 1) {
+      meJpg = await pg.screenshot({ type: 'jpeg', quality: 82, clip: { x: b.x, y: y0, width: b.w, height: y1 - y0 } });
+      ownJpg = await pg.screenshot({ type: 'jpeg', quality: 84, clip: { x: b.x, y: b.y, width: b.w, height: b.h } });
+      me = { rank: at + 1, top: (b.y - y0) / (y1 - y0), height: b.h / (y1 - y0) };
+    }
+  }
+  return { list: true, rank: at >= 0 ? at + 1 : null, seen: list.length, top: list.slice(0, 10), shot, boxed, me, meJpg, ownJpg };
 }
 
 // ── 3. the clinic's website on a phone ─────────────────────────────────────────────────────────────────────────
@@ -229,6 +261,18 @@ async function websiteOnPhone(browser, site) {
   } finally { await ctx.close().catch((e) => console.error('[clinic] phone ctx close', e)); }
 }
 
+// ── 4. the report page as one picture (1280 wide, ×1.5) ────────────────────────────────────────────────────────
+const REPORT_PAGE = 'https://radar.bookease.co/clinic/';
+export async function reportImage(browser, id, pageUrl = REPORT_PAGE) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 1600 }, deviceScaleFactor: 1.5, locale: 'th-TH', timezoneId: 'Asia/Bangkok' });
+  try {
+    const pg = await ctx.newPage();
+    await pg.goto(`${pageUrl}?r=${id}&img=1`, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await pg.waitForSelector('body[data-ready="1"]', { timeout: 60000 });
+    return await pg.screenshot({ type: 'jpeg', quality: 86, fullPage: true });
+  } finally { await ctx.close().catch((e) => console.error('[clinic] report ctx close', e)); }
+}
+
 /** Runs one queued clinic job end to end and stores the result. Throws browser trouble so the caller keeps it queued. */
 export async function runClinicJob(env, browser, id) {
   const db = env.GROWTH_DB;
@@ -254,6 +298,9 @@ export async function runClinicJob(env, browser, id) {
 
     const img = {};
     img.page = await put(env, id, 'page.jpg', place.pageJpg);
+    if (place.headJpg) img.head = await put(env, id, 'head.jpg', place.headJpg);
+    if (rounds[0] && rounds[0].meJpg) img.me = await put(env, id, 'me.jpg', rounds[0].meJpg);
+    if (rounds[0] && rounds[0].ownJpg) img.own = await put(env, id, 'own.jpg', rounds[0].ownJpg);
     img.rows = await put(env, id, 'rows.jpg', place.rowsJpg);
     if (place.claimJpg) img.claim = await put(env, id, 'claim.jpg', place.claimJpg);
     if (rounds[0] && rounds[0].shot) img.search = await put(env, id, 'search.jpg', rounds[0].shot);
@@ -261,11 +308,17 @@ export async function runClinicJob(env, browser, id) {
     const { rows, leftovers, top, ...facts } = place.info;
     const result = {
       checkedAt, term: job.term, place: facts, marks: place.marks, img,
-      search: rounds.map(({ shot, ...r }) => r),
+      search: rounds.map(({ shot, meJpg, ownJpg, ...r }) => r),
       site: { ...site, jpg: undefined },
     };
     await db.prepare("UPDATE clinic_job SET status = 'ready', result = ?, error = NULL, updated_at = ? WHERE id = ?")
       .bind(JSON.stringify(result), Date.now(), id).run();
+    // The one image staff send in LINE: the finished report page itself. The report is already usable if this fails.
+    try {
+      const jpg = await reportImage(browser, id);
+      result.img.report = await put(env, id, 'report.jpg', jpg);
+      await db.prepare('UPDATE clinic_job SET result = ?, updated_at = ? WHERE id = ?').bind(JSON.stringify(result), Date.now(), id).run();
+    } catch (e) { console.error('[clinic] report image', id, e && e.message); }
   } catch (e) {
     if (e.stop || /429|rate limit|browser time|Unable to create new browser|has been closed|websocket/i.test(String(e && e.message))) {
       await db.prepare("UPDATE clinic_job SET status = 'queued', updated_at = ? WHERE id = ?").bind(Date.now(), id).run();
