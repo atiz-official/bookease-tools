@@ -126,7 +126,7 @@ function render(r) {
   const t = TIERS[rec.price];
   const first = ahead[0];
   // "เริ่มเลย" opens the one-page bill + pay page (radar/pay): no quotation needed before paying (Art 2026-11-21).
-  const payHref = `../pay/?p=${encodeURIComponent(s.id)}&t=${rec.price}${C ? `&c=${encodeURIComponent(C)}` : ''}`;
+  const payHref = `../pay/?p=${encodeURIComponent(s.id)}&t=${rec.price}${C ? `&c=${encodeURIComponent(C)}` : ''}&n=${encodeURIComponent(s.name)}`;
   const report = `../?p=${encodeURIComponent(s.id)}${C ? `&c=${encodeURIComponent(C)}` : ''}`;
   const self = `${location.origin}${location.pathname}?p=${encodeURIComponent(s.id)}${C ? `&c=${encodeURIComponent(C)}` : ''}`;
   document.title = `ผลตรวจร้าน ${s.name} · bookease`;

@@ -98,7 +98,8 @@ const payByLine = () => lineMsg(`ขอชำระบริการโปร�
 
 async function loadShop() {
   try {
-    const res = await fetch(`${RADAR}/view?p=${encodeURIComponent(P)}${C ? `&c=${encodeURIComponent(C)}` : ''}`);
+    let res = await fetch(`${RADAR}/view?p=${encodeURIComponent(P)}${C ? `&c=${encodeURIComponent(C)}` : ''}`);
+    if (res.status === 404 && C) res = await fetch(`${RADAR}/view?p=${encodeURIComponent(P)}`); // saved under the type it resolved to
     if (!res.ok) throw new Error(`view ${res.status}`);
     const r = await res.json();
     if (r && r.shop) SHOP = { id: r.shop.id || P, name: r.shop.name || SHOP.name, address: r.shop.address || '' };
