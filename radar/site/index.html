@@ -85,9 +85,11 @@ const qs = new URLSearchParams(location.search);
 const P = qs.get('p') || '';
 // Where the visitor came from: a building menu QR passes src=b:<buildingId>, the radar report src=radar.
 const SRC = (qs.get('src') || 'direct').replace(/[^A-Za-z0-9_:.-]/g, '').slice(0, 120) || 'direct';
+const EMBED = qs.get('embed') === '1'; // shown inside the Radar report: no notice, not counted as a visit
 const PUBLIC = SRC.startsWith('b:'); // a customer from a building menu: hide the owner-only parts
 /** Count a view or tap for the shop's weekly report (the worker ignores shops that are not tracked). */
 function hit(a) {
+  if (EMBED) return;
   try { if (localStorage.getItem('bookease-staff') === '1') return; } catch (e) { console.error('[hit] storage', e); } // team devices are not customers
   try {
     const body = JSON.stringify({ p: P, a, src: SRC });
@@ -106,13 +108,14 @@ function socialName(url) {
 const GOOD_TYPES = { hair_salon: 'ร้านทำผม', beauty_salon: 'ร้านเสริมสวย', nail_salon: 'ร้านทำเล็บ', barber_shop: 'ร้านตัดผม', massage: 'ร้านนวด', spa: 'สปา', massage_spa: 'ร้านนวด', skin_care_clinic: 'คลินิกผิว', dental_clinic: 'คลินิกทันตกรรม', tattoo_shop: 'ร้านสัก', body_art_service: 'ร้านสัก', makeup_artist: 'ช่างแต่งหน้า', hair_care: 'ร้านทำผม' };
 
 // Short, true highlights read from the shop's own Google reviews (a phrase is used only if a review says it).
-function highlights(reviews) {
+function highlights(reviews, clinic) {
   const all = reviews.map((r) => r.text).join(' \n ');
   const out = [];
   const yrs = [...all.matchAll(/(?:ประสบการณ์|ตัด|ทำ|เปิด)[^\d]{0,20}(\d{1,2})\s*(?:\+|กว่า)?\s*ปี/g)].map((m) => +m[1]).filter((n) => n >= 3 && n <= 50);
-  if (yrs.length) out.push(`ช่างประสบการณ์ ${Math.max(...yrs)} ปี`);
+  // Never on a clinic: "ทำ … 10 ปี" in a review is often how long the patient has come, and years of experience is a medical claim.
+  if (yrs.length && !clinic) out.push(`ช่างประสบการณ์ ${Math.max(...yrs)} ปี`);
   const rules = [[/เจ้าของ(?:ร้าน)?(?:ทำเอง|ตัดเอง|ลงมือ)/, 'เจ้าของร้านทำเอง'], [/ไม่ขายคอร์ส|ไม่ยัดเยียด/, 'ไม่ขายคอร์ส'], [/จอดรถ/, 'จอดรถได้'],
-    [/สะอาด/, 'ร้านสะอาด'], [/ราคา[^ ]{0,12}(?:โอเค|ไม่แพง|ถูก|คุ้ม|เหมาะสม)/, 'ราคาคุ้ม'], [/อัธยาศัยดี|บริการดี|เป็นกันเอง|ใจดี/, 'บริการดี'],
+    [/สะอาด/, clinic ? 'สะอาด' : 'ร้านสะอาด'], [/ราคา[^ ]{0,12}(?:โอเค|ไม่แพง|ถูก|คุ้ม|เหมาะสม)/, 'ราคาคุ้ม'], [/อัธยาศัยดี|บริการดี|เป็นกันเอง|ใจดี/, 'บริการดี'],
     [/ผมขาว/, 'ปิดผมขาวได้ดี'], [/ไม่ต้องรอ|ไม่รอนาน/, 'ไม่ต้องรอนาน'], [/นวดหนัก|นวดดี|มือหนัก/, 'นวดดี มือถึง']];
   for (const [re, label] of rules) if (re.test(all) && !out.includes(label)) out.push(label);
   return out.slice(0, 6);
@@ -163,7 +166,7 @@ async function load() {
   const own = (d.photos || []).filter((p) => p.by && p.by === d.name);
   const photos = (own.length ? own : (d.photos || [])).concat((d.photos || []).filter((p) => !own.includes(p))).slice(0, 10);
   const reviews = (d.reviewList || []).filter((x) => x.text && x.rating >= 4);
-  const hi = highlights(d.reviewList || []);
+  const hi = highlights(d.reviewList || [], /คลินิก|ทันต|โรงพยาบาล|clinic|dent|doctor|hospital/i.test(`${(d.types || []).join(' ')} ${d.name || ''}`));
   const near = nearTransit(d.reviewList || [], d.address);
   const goodT = (d.types || []).find((t) => GOOD_TYPES[t]);
   const kind = goodT ? GOOD_TYPES[goodT] : (d.types || []).includes('beautician') ? 'ร้านเสริมสวย' : (d.primaryType || '');
@@ -173,7 +176,7 @@ async function load() {
   const items = audit(d);
   const reviewLink = `https://search.google.com/local/writereview?placeid=${encodeURIComponent(P)}`;
   $('app').innerHTML = `
-  ${PUBLIC ? '' : '<p class="preview">เว็บร้านคุณ พร้อมแล้ว · ยังไม่เผยแพร่</p>'}
+  ${PUBLIC || EMBED ? '' : '<p class="preview">เว็บร้านคุณ พร้อมแล้ว · ยังไม่เผยแพร่</p>'}
   <section class="hero">${photos[0] ? `<img src="${photoUrl(photos[0].name)}" alt="${esc(d.name)}">` : ''}
     <div class="t"><h1>${esc(d.name)}</h1><p>${esc([kind, near].filter(Boolean).join(' · '))}</p></div></section>
   <div class="body">
