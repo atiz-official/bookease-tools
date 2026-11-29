@@ -263,14 +263,16 @@ async function websiteOnPhone(browser, site) {
 }
 
 // ── 4. the report page as one picture (1280 wide, ×1.5) ────────────────────────────────────────────────────────
+// The window is taller than the report: Chrome does not paint a frame from another host that is outside the window.
 const REPORT_PAGE = 'https://radar.bookease.co/clinic/';
 export async function reportImage(browser, id, pageUrl = REPORT_PAGE) {
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 1600 }, deviceScaleFactor: 1.5, locale: 'th-TH', timezoneId: 'Asia/Bangkok' });
+  const ctx = await browser.newContext({ ...CONTEXT, viewport: { width: 1280, height: 2700 }, deviceScaleFactor: 1.5, locale: 'th-TH', timezoneId: 'Asia/Bangkok' });
   try {
     const pg = await ctx.newPage();
     await pg.goto(`${pageUrl}?r=${id}&img=1`, { waitUntil: 'domcontentloaded', timeout: 30000 });
     await pg.waitForSelector('body[data-ready="1"]', { state: 'attached', timeout: 60000 });
-    return await pg.screenshot({ type: 'jpeg', quality: 86, fullPage: true });
+    const h = await pg.evaluate(() => Math.ceil(document.querySelector('main').getBoundingClientRect().bottom));
+    return await pg.screenshot({ type: 'jpeg', quality: 86, ...(h <= 2700 ? { clip: { x: 0, y: 0, width: 1280, height: h } } : { fullPage: true }) });
   } finally { await ctx.close().catch((e) => console.error('[clinic] report ctx close', e)); }
 }
 

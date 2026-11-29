@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 const { default: pw } = await import(pathToFileURL(process.env.PLAYWRIGHT).href);
 const [jobs, id, out] = process.argv.slice(2);
+const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36'; // as the cloud shooter: some sites refuse a headless name
 const radar = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const type = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg' };
 const b = await pw.chromium.launch({ executablePath: process.env.CHROME, headless: true });
@@ -27,8 +28,9 @@ async function page(opts) {
   await p.waitForSelector('body[data-ready="1"]', { state: 'attached', timeout: 90000 });
   return { p, saves };
 }
-const { p, saves } = await page({ viewport: { width: 1280, height: 1600 }, deviceScaleFactor: 1.5, locale: 'th-TH' });
-await p.screenshot({ path: `${out}-desktop.png`, fullPage: true });
+const { p, saves } = await page({ viewport: { width: 1280, height: 2700 }, deviceScaleFactor: 1.5, locale: 'th-TH', userAgent: UA });
+const full = await p.evaluate(() => Math.ceil(document.querySelector('main').getBoundingClientRect().bottom));
+await p.screenshot({ path: `${out}-desktop.png`, clip: { x: 0, y: 0, width: 1280, height: full } });
 console.log(await p.evaluate(() => ({ h: document.documentElement.scrollHeight, over: document.documentElement.scrollWidth - 1280, text: document.getElementById('report').innerText.replace(/\n+/g, ' | ') })));
 console.log('building/save calls (must be 0):', saves.length);
 const m = await page({ ...pw.devices['iPhone 13'] });

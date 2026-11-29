@@ -229,7 +229,7 @@ h2{font:800 27px/1.4 Sarabun}h2 u{text-decoration-color:var(--blue);text-underli
         <div class="${vol || pts ? 'v' : ''}"><div class="h">TOP 10 คลินิกที่ลูกค้าเห็นก่อน</div><ol class="rl folded" id="rl">${listHtml}</ol>${first.top.length > 5 ? '<button class="more" id="more">ดูทั้งหมด 10 คลินิก</button>' : ''}</div></div></section>
     <section class="card g3"><div>${evid}</div><div class="v"><div class="h">ทำแล้วได้แบบนี้</div><div class="res"><b>01</b><span class="t">QR ขอรีวิว ของคลินิกคุณ</span><div id="qr"></div><em>สแกนแล้วเขียนรีวิวได้ทันที</em></div>${two}</div>
       <div class="v"><div class="h">${booking ? 'เว็บร้านคุณ' : 'กดจองแล้วมาที่นี่'}</div><div class="mute" style="margin:2px 0 10px">${booking ? 'ที่เราทำให้' : 'เว็บร้านคุณ ที่เราทำให้'}</div><div class="ph" style="height:400px" data-w="390" data-h="1300"><iframe src="${site}&embed=1" title="เว็บร้านคุณ"></iframe></div><a class="go" href="${site}" target="_blank" rel="noopener">เปิดเว็บร้านคุณ →</a><div class="mute">ยังไม่เผยแพร่</div></div></section>
-    <div class="last${near ? '' : ' one'}">${near ? `<section class="card"><div class="h">บริการใกล้คุณ<small>เมนูวางใน${kind}ใกล้คลินิก ทำให้ฟรี</small></div><div class="near"><div class="a4" id="a4"><iframe src="${menu}" title="ตัวอย่างเมนู" width="1280" height="1400"></iframe></div><div><div style="font:700 16px Sarabun;margin-bottom:8px">${near.hotel ? 'แขก' : 'ลูกบ้าน'}สแกน QR แล้วเห็นแบบนี้</div><div class="ph" style="height:384px;width:216px" data-w="390" data-h="1300"><iframe src="${guest}" title="หน้าที่คนสแกนเห็น"></iframe></div></div></div><div class="cap">ตัวอย่างเมนูสำหรับ${kind}ใกล้คลินิกคุณ</div></section>` : ''}
+    <div class="last${near ? '' : ' one'}">${near ? `<section class="card"><div class="h">บริการใกล้คุณ<small>เมนูวางใน${kind}ใกล้คลินิก ทำให้ฟรี</small></div><div class="near"><div class="a4" id="a4"><iframe src="${menu}" title="ตัวอย่างเมนู" width="1280" height="1400"></iframe></div><div><div style="font:700 16px Sarabun;margin-bottom:8px">${near.hotel ? 'แขก' : 'ลูกบ้าน'}สแกน QR แล้วเห็นแบบนี้</div><div class="ph" style="height:384px;width:216px" data-w="390" data-h="1300"><iframe id="guest" title="หน้าที่คนสแกนเห็น"></iframe></div></div></div><div class="cap">ตัวอย่างเมนูสำหรับ${kind}ใกล้คลินิกคุณ</div></section>` : ''}
       <section class="card dark"><div class="h">2 เรื่องที่เราทำให้ก่อน</div><div class="two"><div><b>01</b><span>QR ขอรีวิว วางหน้าเคาน์เตอร์</span><em>ฟรี</em></div>${booking ? `<div><b>02</b><span>${near ? `เมนูวางใน${kind}ใกล้คลินิก` : 'เว็บของคลินิก'}</span><em>ฟรี</em></div>` : '<div><b>02</b><span>ปุ่มจองบนหน้า Google ต่อเข้า LINE</span><em>ผ่าน Dr.Ease</em></div>'}</div>
         <div class="cta"><a class="ln" href="${line('สนใจ Radar ของ')}" target="_blank" rel="noopener">LINE @drease</a><a class="tel" href="tel:0926414296">โทร 092-641-4296</a></div></section></div>
     <div class="foot">ข้อมูลจาก Google Maps · ${E(thDay(r.checkedAt))}</div>`;
@@ -242,7 +242,7 @@ h2{font:800 27px/1.4 Sarabun}h2 u{text-decoration-color:var(--blue);text-underli
       const f = d.querySelector('iframe'), w = +d.dataset.w; // taller than the window: notices fixed to the bottom stay out of sight
       f.width = w; f.height = d.dataset.h; f.style.transform = `scale(${(d.clientWidth / w).toFixed(4)})`;
     });
-    if (near) fitMenu($('a4'));
+    if (near) { fitMenu($('a4')); openGuest($('guest'), guest, `../directory/?b=${encodeURIComponent(near.id)}`); }
     $('pdf').onclick = () => window.print();
     $('share').onclick = async () => {
       try { if (navigator.share) await navigator.share({ title: document.title, url }); else { await navigator.clipboard.writeText(url); $('share').textContent = 'คัดลอกแล้ว'; } }
@@ -252,6 +252,14 @@ h2{font:800 27px/1.4 Sarabun}h2 u{text-decoration-color:var(--blue);text-underli
     const again = () => start(pid, `${$('sw').value} ${$('sa').value}`.trim());
     if ($('sw')) { $('sw').onchange = again; $('sa').onchange = again; }
     if (IMG) ready(near);
+  }
+  /** The guest page is on another host: make sure it answers before it is framed, else show our own list of the same place. */
+  async function openGuest(f, url, backup) {
+    for (let i = 0; i < 3; i++) {
+      try { await fetch(url, { mode: 'no-cors', cache: 'reload' }); f.src = url; f.dataset.ok = '1'; return; }
+      catch (e) { console.error('[radar] guest page', i + 1, e); await new Promise((r) => setTimeout(r, 1500)); }
+    }
+    f.src = backup; f.dataset.ok = '1';
   }
   /** The menu page is ours: show exactly its A4 sheet, whatever its place on the screen. */
   function fitMenu(box, n = 0) {
@@ -269,7 +277,7 @@ h2{font:800 27px/1.4 Sarabun}h2 u{text-decoration-color:var(--blue);text-underli
     const end = Date.now() + 25000, wait = (ms) => new Promise((r) => setTimeout(r, ms));
     await Promise.all([...document.querySelectorAll('#report img')].map((i) => (i.complete ? null : new Promise((r) => { i.onload = r; i.onerror = r; }))));
     if (document.fonts) await document.fonts.ready;
-    while (near && !$('a4').dataset.ok && Date.now() < end) await wait(500);
+    while (near && !($('a4').dataset.ok && $('guest').dataset.ok) && Date.now() < end) await wait(500);
     await wait(6000); // shop photos inside the frames
     document.body.dataset.ready = '1';
   }
