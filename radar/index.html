@@ -665,16 +665,16 @@ function fixHtml() {
 }
 function fixLine() {
   const url = `${location.origin}${location.pathname}${link(R)}`;
-  const msg = `ร้าน ${R.shop.name}\nอยากให้ BookEase ช่วยปรับหน้าร้าน${FIX.length ? `\n${FIX.slice(0, 3).map((f) => `- ${f.t}`).join('\n')}` : ''}\n${url}`;
-  return `https://line.me/R/oaMessage/@bookease/?${encodeURIComponent(msg)}`;
+  const msg = `ร้าน ${R.shop.name}\n${isClinic(R) ? 'อยากให้ Dr.Ease ช่วยดูคลินิก' : 'อยากให้ BookEase ช่วยปรับหน้าร้าน'}${FIX.length ? `\n${FIX.slice(0, 3).map((f) => `- ${f.t}`).join('\n')}` : ''}\n${url}`;
+  return `https://line.me/R/oaMessage/${contactOa(R)}/?${encodeURIComponent(msg)}`;
 }
 function gapCard(k) {
   FIX = fixItems(k);
   return `<section class="card act" id="act">
     <h2 id="act-h">${FIX.length ? `สิ่งที่ควรปรับ ${Math.min(FIX.length, 3)} ข้อ` : 'หน้าร้านคุณอยู่ในเกณฑ์ดี'}</h2>
     <ul class="fix" id="fix">${fixHtml()}</ul>
-    <a class="btn act-go" id="act-go" target="_blank" rel="noopener" href="${fixLine()}">ให้ BookEase ช่วยปรับหน้าร้าน</a>
-    <p class="act-sub">ทัก LINE @bookease · คุยก่อนได้ ไม่ผูกมัด · <a id="share" target="_blank" rel="noopener">ส่งรายงานนี้ให้คนอื่น</a></p>
+    <a class="btn act-go" id="act-go" target="_blank" rel="noopener" href="${fixLine()}">${isClinic(R) ? 'ให้ Dr.Ease ช่วยดูคลินิก' : 'ให้ BookEase ช่วยปรับหน้าร้าน'}</a>
+    <p class="act-sub">ทัก LINE ${contactOa(R)} · คุยก่อนได้ ไม่ผูกมัด · <a id="share" target="_blank" rel="noopener">ส่งรายงานนี้ให้คนอื่น</a></p>
   </section>`;
 }
 // The Google Maps picture knows whether Google shows a booking button; add that item when it lands.
@@ -823,7 +823,7 @@ ${url}`)}`;
     const msg = `${s.name.startsWith('ร้าน') ? `อยากดัน${s.name}` : `อยากดันร้าน ${s.name}`} ให้สูงขึ้น
 ตอนนี้อันดับ ${rankText(rank)} ค้น "${k.keyword}"${where}
 ${url}`;
-    push.href = `https://line.me/R/oaMessage/@bookease/?${encodeURIComponent(msg)}`;
+    push.href = `https://line.me/R/oaMessage/${contactOa(R)}/?${encodeURIComponent(msg)}`; // คลินิก → @drease on every button (Art 2026-11-28)
   }
   const pdf = $('pdf');
   if (pdf) pdf.addEventListener('click', savePdf);
