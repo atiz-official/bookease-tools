@@ -256,7 +256,12 @@ async function websiteOnPhone(browser, site) {
     if (err && opened) { // a later form failed after one answered (with an error code): show the one that answered
       try { const res = await pg.goto(opened, { waitUntil: 'domcontentloaded', timeout: 15000 }); status = res ? res.status() : status; } catch (e) { console.error('[clinic] site reopen', opened, e && e.message); }
     }
-    if (err && !opened) return { kind: 'broken', host: bare, why: err, tried: tries.length, login: /AUTH_CREDENTIALS|401/.test(err) };
+    if (err && !opened) {
+      // Only a missing domain or a login wall is sure. A reset/timeout here can be the site refusing cloud machines
+      // (rcskinclinic.com resets Cloudflare but opens for people), so do not tell the owner "cannot open".
+      const sure = /ERR_NAME_NOT_RESOLVED|AUTH_CREDENTIALS|401/.test(err);
+      return { kind: sure ? 'broken' : 'unreached', host: bare, why: err, tried: tries.length, login: /AUTH_CREDENTIALS|401/.test(err) };
+    }
     await pg.waitForTimeout(2500);
     const seen = await pg.evaluate(() => {
       const H = innerHeight;
