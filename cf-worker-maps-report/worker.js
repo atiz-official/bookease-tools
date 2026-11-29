@@ -1006,7 +1006,7 @@ async function clinicStart(env, placeId, wanted, underCap) {
   if (old) return { id: old.id, reused: true };
   if (!(await underCap())) return { error: 'full_today' }; // only new reports use cloud browser time
   const id = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
-  const base = { ...slim(p), autoTerm: auto, area, status: p.businessStatus || '' };
+  const base = { ...slim(p), autoTerm: auto, word: clinicWord(p), area, status: p.businessStatus || '' };
   await db.prepare('INSERT INTO clinic_job (id, place_id, term, status, created_at, updated_at, base) VALUES (?, ?, ?, ?, ?, ?, ?)')
     .bind(id, placeId, term, 'queued', Date.now(), Date.now(), JSON.stringify(base)).run();
   return { id };
@@ -1069,7 +1069,7 @@ export default {
       }
       if (request.method === 'GET' && url.pathname === '/clinic/img') {
         const id = url.searchParams.get('id') || '', n = url.searchParams.get('n') || '';
-        if (!CLINIC_ID.test(id) || !/^(page|rows|claim|search|phone)\.jpg$/.test(n)) return json({ error: 'bad_id' }, 400, origin);
+        if (!CLINIC_ID.test(id) || !/^(page|head|rows|claim|search|me|own|phone|report)\.jpg$/.test(n)) return json({ error: 'bad_id' }, 400, origin);
         const img = await env.REPORTS.get(`clinic/img/${id}/${n}`, 'arrayBuffer');
         if (!img) return json({ error: 'not_found' }, 404, origin);
         return new Response(img, { headers: { ...cors(origin), 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400', 'X-Robots-Tag': 'noindex' } });
