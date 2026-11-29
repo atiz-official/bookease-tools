@@ -40,6 +40,8 @@ h2{font:800 27px/1.4 Sarabun}h2 u{text-decoration-color:var(--blue);text-underli
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:22px}.v{border-left:1px solid var(--line);padding-left:30px}
 .h{font:800 20px Sarabun}.h small{font:600 13.5px Sarabun;color:var(--ink3);margin-left:6px}
 .big{font:800 72px/1 Inter;color:var(--blue);letter-spacing:-2px}.u{font:700 18px Sarabun;color:var(--ink2)}
+.map9{position:relative;height:330px;border-radius:14px;overflow:hidden;background:#E8ECF1;margin-top:10px}.map9 iframe{position:absolute;inset:0;width:100%;height:100%;border:0;filter:saturate(.55);pointer-events:none}
+.map9 .d{position:absolute;transform:translate(-50%,-50%);width:42px;height:42px;border-radius:50%;background:var(--bad);color:#fff;font:800 14px/36px Inter;text-align:center;border:3px solid #fff;box-shadow:0 2px 8px rgba(10,10,10,.28)}.map9 .w9{background:#F59E0B}.map9 .g9{background:#16A34A}.map9 .c{outline:3px solid var(--blue);outline-offset:1px}
 .nine{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;background:#EEF1F6;border-radius:14px;padding:16px;margin-top:10px}
 .nine span{justify-self:center;width:44px;height:44px;border-radius:50%;background:var(--bad);color:#fff;font:800 14px/44px Inter;text-align:center}.nine .w9{background:#F59E0B}.nine .g9{background:#16A34A}.nine .c{outline:3px solid var(--blue);outline-offset:2px}
 .cap{font-size:13.5px;color:var(--ink3);margin-top:12px}
@@ -151,6 +153,24 @@ h2{font:800 27px/1.4 Sarabun}h2 u{text-decoration-color:var(--blue);text-underli
   }
 
   // Shop Radar's own report for the 9 points and the search volume (saved 7 days, so it is asked for once a week).
+  /** The 9 points on a real Google map (same way as Shop Radar): Google's map of the clinic, each point at its true spot. */
+  function placeMap9(c, pts) {
+    const el = $('map9');
+    if (!el || c.lat == null || pts.some((x) => x.lat == null)) return;
+    let z = 16;
+    const off = (p) => { const s = 256 * 2 ** z, x = (l) => (l + 180) / 360 * s, y = (a) => { const t = a * Math.PI / 180; return (1 - Math.log(Math.tan(t) + 1 / Math.cos(t)) / Math.PI) / 2 * s; }; return { dx: x(p.lng) - x(c.lng), dy: y(p.lat) - y(c.lat) }; };
+    const span = () => Math.max(...pts.map((p) => Math.max(Math.abs(off(p).dx), Math.abs(off(p).dy)))) * 2 + 70;
+    while (z > 11 && (span() > el.clientWidth || span() > el.clientHeight)) z--;
+    el.insertAdjacentHTML('afterbegin', `<iframe title="แผนที่ Google รอบคลินิก" onload="this.dataset.ok=1" src="https://maps.google.com/maps?q=${c.lat},${c.lng}&z=${z}&t=m&hl=th&output=embed"></iframe>`);
+    el.querySelectorAll('.d').forEach((n, i) => { const o = off(pts[i]); n.style.left = `calc(50% + ${o.dx}px)`; n.style.top = `calc(50% + ${o.dy}px)`; });
+  }
+  async function clinicPoints(id) {
+    try {
+      const r = await fetch(`${API}/clinic/points?id=${id}`);
+      if (!r.ok) { console.error('[radar] clinic points', r.status); return null; }
+      return await r.json();
+    } catch (e) { console.error('[radar] clinic points', e); return null; }
+  }
   async function shopRadar(pid) {
     try {
       const r = await fetch(`${API}/view?p=${encodeURIComponent(pid)}`);
@@ -193,9 +213,9 @@ h2{font:800 27px/1.4 Sarabun}h2 u{text-decoration-color:var(--blue);text-underli
     const rank = rankText(lists), worst = lists.length ? Math.max(...lists.map((s) => (s.rank == null ? 999 : s.rank))) : 999;
     const top3 = worst <= 3;
     const booking = !!(p.partner || p.linkRow);
-    const [sr, near] = await Promise.all([shopRadar(pid), building(b)]);
-    const k = sr && sr.keywords && sr.keywords[0];
-    const same = k && k.keyword === word; // one word on the whole page: another word's numbers are never shown
+    const [sr, near, cp] = await Promise.all([shopRadar(pid), building(b), clinicPoints(id)]);
+    // The market part uses the report's own word + area (Art 2026-11-28): /clinic/points, never Shop Radar's nearest landmark.
+    const mk = cp && !cp.error && cp.term === r.term ? cp : null;
 
     // ── top ──
     const star = p.rating == null ? '' : p.rating === 5 ? '5 ดาวเต็ม' : p.rating >= 4.5 ? `${p.rating.toFixed(1)} ดาว` : '';
@@ -214,9 +234,9 @@ h2{font:800 27px/1.4 Sarabun}h2 u{text-decoration-color:var(--blue);text-underli
     ];
 
     // ── market ──
-    const vol = same && sr.volume && sr.volume.total && /^(area|district|nearest)$/.test(sr.volume.kind) ? sr.volume : null; // a whole province or town is not "around here"
-    const volNear = vol ? window.RadarVolume.nearShare(sr.category.id, vol.total) : 0; // same figure as Shop Radar
-    const pts = same ? k.points : null;
+    const vol = mk && mk.volume && mk.volume.total && /^(area|district)$/.test(mk.volume.kind) ? mk.volume : null;
+    const volNear = vol ? window.RadarVolume.nearShare(mk.category, vol.total) : 0; // same figure as Shop Radar
+    const pts = mk ? mk.points : null;
     const hit = pts ? pts.filter((x) => x.rank != null && x.rank <= 3).length : 0;
     const url = location.origin + location.pathname + `?r=${id}`;
     const line = (t) => `https://line.me/R/oaMessage/@drease/?${encodeURIComponent(`${t} ${name}\n${url}`)}`;
@@ -250,7 +270,7 @@ h2{font:800 27px/1.4 Sarabun}h2 u{text-decoration-color:var(--blue);text-underli
         <div class="ck">${chk.map(([c, m, t]) => `<div><span class="dot ${c}">${m}</span>${t}</div>`).join('')}</div></div></div></section>
     <section class="card">${word ? `<div class="sel"><select id="sw" aria-label="ประเภท">${opt(WORDS, word)}</select><span>▾</span>ในย่าน <select id="sa" aria-label="ย่าน">${opt(areas, area)}</select><span>▾</span></div>` : `<div class="sel">${E(r.term)}</div>`}
       <div class="g2"${vol || pts ? '' : ' style="grid-template-columns:1fr"'}>${vol || pts ? `<div>${vol ? `<div class="h">คนค้นต่อเดือน<small>${vol.kind === 'area' ? '' : `แถว${E(vol.area)}`}</small></div><div style="display:flex;align-items:baseline;gap:8px;margin:10px 0 22px"><span class="big">${volNear ? '≈' : ''}${(vol.total + volNear).toLocaleString()}</span><span class="u">ครั้ง</span></div>` : ''}
-        ${pts ? `<div class="h">คนรอบร้านเห็นคุณไหม</div><div class="nine">${pts.map((x, i) => `<span class="${x.rank == null || x.rank > 10 ? '' : x.rank <= 3 ? 'g9' : 'w9'}${sr.points[i] && sr.points[i].centre ? ' c' : ''}">${x.rank == null ? `${sr.maxRank || 40}+` : x.rank}</span>`).join('')}</div><div class="cap">${hit === pts.length ? 'เห็นคุณทุกจุด' : pts.some((x) => x.rank == null || x.rank > 10) ? 'ตรงกลาง = ร้านคุณ · สีแดง = ยังไม่ค่อยเห็นคุณ' : 'ตรงกลาง = ร้านคุณ'}</div>` : ''}</div>` : ''}
+        ${pts ? `<div class="h">คนรอบร้านเห็นคุณไหม</div><div class="map9" id="map9">${pts.map((x, i) => `<span class="d ${x.rank == null || x.rank > 10 ? '' : x.rank <= 3 ? 'g9' : 'w9'}${x.centre ? ' c' : ''}">${x.rank == null ? `${mk.maxRank || 40}+` : x.rank}</span>`).join('')}</div><div class="cap">${hit === pts.length ? 'เห็นคุณทุกจุด' : pts.some((x) => x.rank == null || x.rank > 10) ? 'ตรงกลาง = ร้านคุณ · สีแดง = ยังไม่ค่อยเห็นคุณ' : 'ตรงกลาง = ร้านคุณ'}</div>` : ''}</div>` : ''}
         <div class="${vol || pts ? 'v' : ''}"><div class="h">TOP 10 คลินิกที่ลูกค้าเห็นก่อน</div><ol class="rl folded" id="rl">${listHtml}</ol>${first.top.length > 5 ? '<button class="more" id="more">ดูทั้งหมด 10 คลินิก</button>' : ''}</div></div></section>
     <section class="card g3"><div>${evid}</div><div class="v"><div class="h">ทำแล้วได้แบบนี้</div><div class="res"><b>01</b><span class="t">QR ขอรีวิว ของคลินิกคุณ</span><div id="qr"></div><em>สแกนแล้วเขียนรีวิวได้ทันที</em></div>${two}</div>
       <div class="v"><div class="h">${booking ? 'เว็บร้านคุณ' : 'กดจองแล้วมาที่นี่'}</div><div class="mute" style="margin:2px 0 10px">${booking ? 'ที่เราทำให้' : 'เว็บร้านคุณ ที่เราทำให้'}</div><div class="ph" style="height:400px" data-w="390" data-h="1300"><iframe src="${site}&embed=1" title="เว็บร้านคุณ"></iframe></div><a class="go" href="${site}" target="_blank" rel="noopener">เปิดเว็บร้านคุณ →</a><div class="mute">ยังไม่เผยแพร่</div></div></section>
@@ -259,6 +279,7 @@ h2{font:800 27px/1.4 Sarabun}h2 u{text-decoration-color:var(--blue);text-underli
         <div class="cta"><a class="ln" href="${line('สนใจ Radar ของ')}" target="_blank" rel="noopener">LINE @drease</a><a class="tel" href="tel:0926414296">โทร 092-641-4296</a></div></section></div>
     <div class="foot">ข้อมูลจาก Google Maps · ${E(thDay(r.checkedAt))}</div>`;
     show('report');
+    if (pts) placeMap9(b, pts);
     if (!r.img.report) waitForImage(v.id);
     document.title = `Radar · ${name}`;
     $('sq').value = name;
@@ -304,6 +325,8 @@ h2{font:800 27px/1.4 Sarabun}h2 u{text-decoration-color:var(--blue);text-underli
     await Promise.all([...document.querySelectorAll('#report img')].map((i) => (i.complete ? null : new Promise((r) => { i.onload = r; i.onerror = r; }))));
     if (document.fonts) await document.fonts.ready;
     while (near && !($('a4').dataset.ok && $('guest').dataset.ok) && Date.now() < end) await wait(500);
+    const map = document.querySelector('#map9 iframe');
+    while (map && !map.dataset.ok && Date.now() < end) await wait(500);
     await wait(6000); // shop photos inside the frames
     document.body.dataset.ready = '1';
   }
