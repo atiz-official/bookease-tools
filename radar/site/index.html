@@ -85,9 +85,11 @@ const qs = new URLSearchParams(location.search);
 const P = qs.get('p') || '';
 // Where the visitor came from: a building menu QR passes src=b:<buildingId>, the radar report src=radar.
 const SRC = (qs.get('src') || 'direct').replace(/[^A-Za-z0-9_:.-]/g, '').slice(0, 120) || 'direct';
+const EMBED = qs.get('embed') === '1'; // shown inside the Radar report: no notice, not counted as a visit
 const PUBLIC = SRC.startsWith('b:'); // a customer from a building menu: hide the owner-only parts
 /** Count a view or tap for the shop's weekly report (the worker ignores shops that are not tracked). */
 function hit(a) {
+  if (EMBED) return;
   try { if (localStorage.getItem('bookease-staff') === '1') return; } catch (e) { console.error('[hit] storage', e); } // team devices are not customers
   try {
     const body = JSON.stringify({ p: P, a, src: SRC });
@@ -173,7 +175,7 @@ async function load() {
   const items = audit(d);
   const reviewLink = `https://search.google.com/local/writereview?placeid=${encodeURIComponent(P)}`;
   $('app').innerHTML = `
-  ${PUBLIC ? '' : '<p class="preview">ตัวอย่างหน้าเว็บร้าน · ทำให้เจ้าของร้านดูก่อน · ยังไม่เผยแพร่</p>'}
+  ${PUBLIC || EMBED ? '' : '<p class="preview">ตัวอย่างหน้าเว็บร้าน · ทำให้เจ้าของร้านดูก่อน · ยังไม่เผยแพร่</p>'}
   <section class="hero">${photos[0] ? `<img src="${photoUrl(photos[0].name)}" alt="${esc(d.name)}">` : ''}
     <div class="t"><h1>${esc(d.name)}</h1><p>${esc([kind, near].filter(Boolean).join(' · '))}</p></div></section>
   <div class="body">

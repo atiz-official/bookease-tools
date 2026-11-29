@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<!-- The report is ONE image (Art 2026-11-29): always laid out 1280 wide, so a phone shows the whole page at once. -->
+<meta name="viewport" content="width=1280">
+<title>Radar</title>
+<!-- Radar one-image report v12 for clinics (radar.bookease.co/clinic/?r=<id>). Design locked in atiz-ops/LOCKED-DESIGNS.md:
+     one search word and area on the whole page, every picture real, red = now, blue = after we help, owner copy only
+     (what it is + what they get; nothing everyone already knows). The earlier phone letter (Template V1.0) is v1.html. -->
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Sarabun:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}[hidden]{display:none!important}
+:root{--ink:#0A0A0A;--ink2:#3B4250;--ink3:#6B7383;--line:#E6E9EF;--ground:#F3F5F8;--blue:#2D55EB;--bad:#DC2626}
+body{background:var(--ground);font-family:Sarabun,Inter,sans-serif;color:var(--ink);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;width:1280px;margin:0 auto;-webkit-text-size-adjust:100%}
+main{padding:0 24px 30px}a{color:var(--blue)}img{display:block}button,select{font:inherit}
+.bar{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:20px;margin:0 -24px;padding:22px 24px;background:rgba(243,245,248,.96)}
+.bar .l{display:flex;align-items:center;gap:10px;color:var(--ink3);font:500 15px Inter}.bar .l img{height:24px}.bar .l i{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle,#4ADE80 0 22%,#0E2A1D 24% 100%);margin-left:6px}
+.bar form{flex:0 0 560px}.bar input{width:100%;background:#fff;border:1.5px solid #D5DAE2;border-radius:14px;padding:11px 16px;font:600 16px Sarabun;color:var(--ink2)}
+.img .bar{position:static}
+.card{background:#fff;border-radius:20px;padding:26px 30px;margin-bottom:40px}
+.eye{font:700 13px Sarabun;color:var(--ink3);letter-spacing:.3px}h1{font:800 38px/1.25 Sarabun;margin-top:6px}
+.chip{display:inline-block;background:#F2ECFE;color:#7C3AED;border-radius:99px;padding:3px 11px;font:700 13.5px Sarabun}.mute{color:var(--ink3)}
+.acts{display:flex;gap:8px;flex:none}.acts button,.acts a{border:1.5px solid var(--line);border-radius:10px;padding:7px 13px;font:700 13.5px Sarabun;color:var(--ink2);background:#fff;text-decoration:none;cursor:pointer;height:40px}
+.topg{display:grid;grid-template-columns:360px 1fr;gap:30px;margin-top:22px}
+.shot{width:100%;border:1px solid var(--line);border-radius:12px}
+h2{font:800 27px/1.4 Sarabun}h2 u{text-decoration-color:var(--blue);text-underline-offset:6px}
+.st{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:20px;border-top:2px solid var(--ink);padding-top:18px}
+.st div{display:flex;align-items:baseline;gap:10px;font:800 24px Sarabun}.st b{font:800 44px/1 Inter;letter-spacing:-1.5px}.st .o{color:#F97316}.st i{font-style:normal;color:#E9A800;font-size:28px;margin-left:-8px}
+.ck{margin-top:30px;display:grid;grid-template-columns:1fr 1fr;gap:16px 24px;font-size:20px;font-weight:600}.ck div{display:flex;gap:10px;align-items:center}
+.dot{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:800 14px Inter;color:#fff}.g{background:#16A34A}.w{background:#F59E0B}.b{background:var(--bad)}
+.sel{font:800 34px/1.25 Sarabun}.sel select{appearance:none;-webkit-appearance:none;border:0;background:none;font:800 34px/1.35 Sarabun;color:var(--blue);border-bottom:3px solid var(--blue);border-radius:0;cursor:pointer;field-sizing:content}
+.sel span{color:var(--blue);font-size:18px;margin:0 8px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:22px}.v{border-left:1px solid var(--line);padding-left:30px}
+.h{font:800 20px Sarabun}.h small{font:600 13.5px Sarabun;color:var(--ink3);margin-left:6px}
+.big{font:800 72px/1 Inter;color:var(--blue);letter-spacing:-2px}.u{font:700 18px Sarabun;color:var(--ink2)}
+.nine{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;background:#EEF1F6;border-radius:14px;padding:16px;margin-top:10px}
+.nine span{justify-self:center;width:44px;height:44px;border-radius:50%;background:var(--bad);color:#fff;font:800 14px/44px Inter;text-align:center}.nine .w9{background:#F59E0B}.nine .g9{background:#16A34A}.nine .c{outline:3px solid var(--blue);outline-offset:2px}
+.cap{font-size:13.5px;color:var(--ink3);margin-top:12px}
+.rl{list-style:none;margin-top:10px}.rl li{display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px solid #E3E6EC}.rl.folded .x{display:none}
+.pos{font:800 16px Inter;color:var(--ink3);text-align:center}.t3 .pos{color:#15803D}.nm{font-weight:700;line-height:1.3;min-width:0}.nm a{color:inherit;text-decoration:none}.meta{font-size:13.5px;color:var(--ink3);font-weight:400}.star{color:#B45309;font-weight:700}
+.web{font:600 13.5px Inter,Sarabun;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.web.yes{text-decoration-color:#C9D3F8;text-underline-offset:3px}.web.no{color:#8E96A4;font-weight:500}
+.rl li.gap{display:block;color:var(--ink3);text-align:center;padding:4px;border-bottom:1px dashed #E3E6EC}
+.rl li.you{background:#FFF1F1;border-radius:12px;border-bottom:0;box-shadow:inset 0 0 0 2px #EF4444;grid-template-areas:"p n u" "p w u";row-gap:0}.you .pos{grid-area:p;color:#B91C1C}.you .nm{grid-area:n}.you .web{grid-area:w}
+.rl li.you.ok{background:#F0FDF4;box-shadow:inset 0 0 0 2px #22C55E}.you.ok .pos{color:#15803D}
+.tag{display:inline-block;font-size:12px;background:var(--blue);color:#fff;padding:1px 7px;border-radius:6px;margin-left:6px;font-weight:700;white-space:nowrap}
+.push{grid-area:u;display:inline-flex;align-items:center;gap:4px;height:40px;padding:0 14px 0 10px;border-radius:99px;background:linear-gradient(120deg,#05110B,#0E2A1D 45%,#15803D);color:#fff;font:700 15px Sarabun;text-decoration:none;white-space:nowrap}.push svg{width:18px;height:18px;color:#4ADE80}
+.more{border:0;background:none;color:var(--blue);font:700 14.5px Sarabun;margin-top:8px;cursor:pointer}
+.g3{display:grid;grid-template-columns:330px 1fr 260px;gap:30px}.ann{position:relative;margin-top:10px}.ann img{width:100%;border:1px solid var(--line);border-radius:12px}
+.box{position:absolute;left:0;right:0;border:4px solid var(--bad);border-radius:4px}.box.bl{border-color:var(--blue)}.box b{position:absolute;right:-4px;bottom:100%;background:var(--bad);color:#fff;font:800 15px Sarabun;padding:3px 10px;border-radius:7px;white-space:nowrap}.box.bl b{background:var(--blue)}
+.res{display:grid;grid-template-columns:30px 1fr;gap:6px 10px;padding:14px 0;border-top:1px solid #EEF0F4}.res:first-of-type{border-top:0}.res>b{font:800 18px Inter;color:#7C3AED}.res .t{font:700 17px Sarabun}.res>*:nth-child(n+3){grid-column:2}
+.res em{font:500 14px Sarabun;color:var(--ink3);font-style:normal}.res em b{color:var(--blue)}.own{border:1px solid var(--line);border-radius:12px;overflow:hidden;padding-bottom:12px}.own img{width:100%}.dash{margin:4px 18px 0;border:3px dashed var(--blue);border-radius:99px;color:var(--blue);font:800 16px/44px Sarabun;text-align:center}
+#qr{width:130px;height:130px}#qr img,#qr canvas{width:100%!important;height:auto!important}
+.ph{border:8px solid var(--ink);border-radius:30px;overflow:hidden;background:#F3F5F8;position:relative}.ph iframe,.a4 iframe{border:0;transform-origin:0 0;position:absolute;left:0;top:0;pointer-events:none}
+.go{display:block;margin-top:12px;font:800 17px Sarabun;text-decoration-color:#C9D3F8;text-underline-offset:4px}
+.last{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}.last.one{grid-template-columns:1fr}.last .card{margin:0}
+.near{display:grid;grid-template-columns:300px 1fr;gap:26px;margin-top:14px}.a4{position:relative;overflow:hidden;width:300px;height:424px;border:1px solid var(--line);border-radius:6px;box-shadow:0 10px 24px rgba(0,0,0,.08)}
+.dark{background:var(--ink);color:#fff}.dark .h{font-size:24px}.two{margin:10px 0 16px}.two div{display:grid;grid-template-columns:42px 1fr;gap:2px 12px;padding:14px 0;border-top:1px solid #2A2A2A}.two div:first-child{border-top:0}.two b{font:800 22px Inter;color:#A78BFA}.two span{font:700 18px Sarabun}.two em{grid-column:2;font:500 14px Sarabun;color:#A3A3A3;font-style:normal}
+.cta{display:flex;gap:12px}.cta a{flex:1;text-align:center;border-radius:99px;padding:13px 0;font:800 17px Sarabun;text-decoration:none}.ln{background:#06C755;color:#fff}.tel{background:#fff;color:var(--ink)}
+.foot{text-align:center;color:var(--ink3);font-size:13.5px;margin-top:22px}
+.wait{text-align:center;padding:120px 20px;font-size:26px}.wait b{display:block;font-size:34px}.spin{width:60px;height:60px;border-radius:50%;border:6px solid #DCE3FB;border-top-color:var(--blue);margin:0 auto 24px;animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+.img .acts,.img .more{display:none}
+@media print{@page{size:1280px 3800px;margin:0}.acts,.more{display:none}.bar{position:static}}
+</style>
+</head>
+<body>
+<main>
+  <div class="bar"><div class="l"><img src="../../brand/bookease-logo.svg" alt="bookease"><i></i>Shop Radar</div><form id="sf"><input id="sq" aria-label="ค้นหาร้านหรือคลินิก" placeholder="🔍 ชื่อคลินิก หรือลิงก์ Google Maps"></form></div>
+  <section id="wait" class="wait"><div class="spin" aria-hidden="true"></div><b id="wt">กำลังดู Google Maps ของคุณ</b><span id="ws">ประมาณ 2 นาที</span></section>
+  <section id="report" hidden></section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="../volume.js?v=20261117c"></script>
+<script>
+(function () {
+  const API = 'https://bookease-maps-report.atiz-cloudflare-account.workers.dev';
+  const $ = (id) => document.getElementById(id);
+  const E = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const M = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+  const thDay = (s) => { const [y, m, d] = String(s).split(' ')[0].split('-').map(Number); return `${d} ${M[m - 1]} ${y + 543}`; };
+  const qs = new URLSearchParams(location.search);
+  const IMG = qs.get('img') === '1'; // the cloud browser taking the one image
+  if (IMG) document.body.classList.add('img');
+  const post = async (path, body) => {
+    const r = await fetch(API + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const j = await r.json();
+    if (!r.ok) throw new Error(`${path} ${r.status} ${j.error || ''}`);
+    return j;
+  };
+  const show = (id) => ['wait', 'report'].forEach((k) => { $(k).hidden = k !== id; });
+  const say = (t, s) => { show('wait'); $('wt').textContent = t; $('ws').textContent = s || ''; };
+
+  // Same words as the worker's clinicWord(): the type a patient types.
+  const WORDS = ['คลินิกความงาม', 'คลินิกทันตกรรม', 'คลินิกกายภาพบำบัด', 'คลินิกศัลยกรรม', 'คลินิกสัตว์', 'คลินิก'];
+  const SOCIAL = [['facebook.com', 'เพจ Facebook'], ['fb.com', 'เพจ Facebook'], ['instagram.com', 'Instagram'], ['linktr.ee', 'Linktree'], ['line.me', 'LINE'], ['lin.ee', 'LINE'],
+    ['tiktok.com', 'TikTok'], ['youtube.com', 'YouTube'], ['x.com', 'X'], ['twitter.com', 'X']];
+  function web(u) {
+    if (!u) return '<span class="web no">ไม่มีเว็บ</span>';
+    let h;
+    try { h = new URL(/^https?:/i.test(u) ? u : `https://${u}`).hostname.replace(/^(www|m)\./, ''); } catch (e) { console.error('[radar] bad website', u, e); return '<span class="web no">เว็บไซต์</span>'; }
+    const s = SOCIAL.find(([d]) => h === d || h.endsWith(`.${d}`));
+    return s ? `<span class="web no">${s[1]}</span>` : `<a class="web yes" href="https://${E(h)}" target="_blank" rel="noopener nofollow">${E(h)}</a>`;
+  }
+
+  async function start(placeId, term) {
+    say('กำลังดู Google Maps ของคุณ', 'ประมาณ 2 นาที');
+    try {
+      const r = await post('/clinic/start', term ? { placeId, term } : { placeId });
+      history.replaceState(null, '', `?r=${r.id}`);
+      poll(r.id);
+    } catch (e) { console.error('[radar] start', e); say('ยังดูไม่สำเร็จ', /full_today/.test(e.message) ? 'วันนี้ครบจำนวนแล้ว ลองใหม่พรุ่งนี้' : 'ลองใหม่อีกครั้ง'); }
+  }
+  async function poll(id, n = 0) {
+    let v;
+    try {
+      const r = await fetch(`${API}/clinic/view?id=${id}`, { cache: 'no-store' });
+      if (r.status === 404) { say('ไม่พบรายงานนี้', 'ค้นชื่อคลินิกใหม่ได้ด้านบน'); return; }
+      v = await r.json();
+    } catch (e) { console.error('[radar] view', e); setTimeout(() => poll(id, n + 1), 6000); return; }
+    if (v.status === 'ready') { render(v).catch((e) => { console.error('[radar] render', e); say('เปิดรายงานไม่สำเร็จ', 'ลองใหม่อีกครั้ง'); }); return; }
+    if (v.status === 'failed') { say('ยังดูไม่สำเร็จ', 'ลองใหม่อีกครั้ง'); return; }
+    say(`กำลังดู Google Maps ของ ${(v.base && v.base.name) || 'คุณ'}`, v.ahead ? `รออีก ${v.ahead} คลินิก` : 'ประมาณ 2 นาที');
+    setTimeout(() => poll(id, n + 1), n < 40 ? 4000 : 15000);
+  }
+
+  // Shop Radar's own report for the 9 points and the search volume (saved 7 days, so it is asked for once a week).
+  async function shopRadar(pid) {
+    try {
+      const r = await fetch(`${API}/view?p=${encodeURIComponent(pid)}`);
+      return r.ok ? await r.json() : await post('/report', { placeId: pid });
+    } catch (e) { console.error('[radar] shop radar', e); return null; }
+  }
+  const HOTEL = /hotel|lodging|inn$|guest_house|hostel|motel|bed_and_breakfast/, CONDO = /apartment|condominium/;
+  async function building(b) {
+    try {
+      const n = await post('/nearby', { lat: b.lat, lng: b.lng, type: 'lodging,hotel,apartment_building,apartment_complex,condominium_complex', radius: 800 });
+      const ok = (re) => (n.places || []).find((p) => p.id !== b.id && (p.reviews || 0) >= 10 && re.test(p.primaryType || '')); // nearest first
+      const h = ok(HOTEL), c = h ? null : ok(CONDO);
+      if (!h && !c) return null;
+      const out = { id: (h || c).id, hotel: !!h, code: '' };
+      const r = await fetch(`${API}/building/get`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ b: out.id }) });
+      if (r.ok) out.code = (await r.json()).code || '';
+      return out;
+    } catch (e) { console.error('[radar] building', e); return null; }
+  }
+
+  /** One number, or the honest range, from the rounds. */
+  function rankText(lists) {
+    const got = lists.map((s) => s.rank).filter((x) => x != null);
+    if (!lists.length) return '–';
+    const seen = Math.max(...lists.map((s) => s.seen || 0));
+    if (!got.length) return `${seen}+`;
+    const lo = Math.min(...got), hi = Math.max(...got);
+    if (got.length < lists.length) return `${lo}–${seen}+`;
+    return lo === hi ? String(lo) : `${lo}–${hi}`;
+  }
+
+  async function render(v) {
+    const r = v.result, p = r.place, b = v.base || {}, id = v.id, pid = b.id;
+    const pic = (n) => `${API}/clinic/img?id=${id}&n=${n}`;
+    const name = p.name || b.name || 'คลินิกของคุณ';
+    const word = WORDS.find((w) => r.term === w || r.term.startsWith(`${w} `)) || '';
+    const area = word ? r.term.slice(word.length).trim() : '';
+    const lists = (r.search || []).filter((s) => s.list);
+    const first = lists[0] || { top: [], rank: null, seen: 0 };
+    const rank = rankText(lists), worst = lists.length ? Math.max(...lists.map((s) => (s.rank == null ? 999 : s.rank))) : 999;
+    const top3 = worst <= 3;
+    const booking = !!(p.partner || p.linkRow);
+    const [sr, near] = await Promise.all([shopRadar(pid), building(b)]);
+    const k = sr && sr.keywords && sr.keywords[0];
+    const same = k && k.keyword === word; // one word on the whole page: another word's numbers are never shown
+
+    // ── top ──
+    const star = p.rating == null ? '' : p.rating === 5 ? '5 ดาวเต็ม' : p.rating >= 4.5 ? `${p.rating.toFixed(1)} ดาว` : '';
+    const head = booking
+      ? (top3 ? 'ลูกค้าเจอคุณง่าย และกดจองได้แล้ว' : `${star ? `ลูกค้าให้ ${star} ` : 'ลูกค้ากดจองได้แล้ว '}${worst <= 10 ? 'แต่ยังไม่ติด 3 อันดับแรก' : 'แต่ยังเจอคุณยาก'}`)
+      : `${star ? `ลูกค้าให้ ${star} แต่ยัง` : 'ลูกค้ายัง'}กด<u>จอง</u>จาก Google ไม่ได้`;
+    const rv = first.top.filter((x) => x.id !== pid && x.reviews != null).map((x) => x.reviews).sort((x, y) => x - y);
+    const mid = rv.length ? rv[Math.floor(rv.length / 2)] : null;
+    const few = mid != null && (p.reviews || 0) < mid;
+    const broken = r.site && r.site.kind === 'broken';
+    const chk = [
+      p.website ? (broken ? ['b', '!', 'เว็บไซต์เปิดไม่ได้'] : ['g', '✓', 'มีลิงก์เว็บไซต์']) : ['b', '!', 'ยังไม่มีเว็บไซต์'],
+      p.phone ? ['g', '✓', 'มีเบอร์โทร'] : ['b', '!', 'ยังไม่มีเบอร์โทร'],
+      booking ? ['g', '✓', 'จองจาก Google ได้'] : ['b', '!', 'ยังไม่มีปุ่มจองบน Google'],
+      few ? ['w', '!', 'รีวิวยังน้อย'] : ['g', '✓', 'รีวิวเยอะ'],
+    ];
+
+    // ── market ──
+    const vol = same && sr.volume && sr.volume.total && /^(area|district|nearest)$/.test(sr.volume.kind) ? sr.volume : null; // a whole province or town is not "around here"
+    const volNear = vol ? window.RadarVolume.nearShare(sr.category.id, vol.total) : 0; // same figure as Shop Radar
+    const pts = same ? k.points : null;
+    const hit = pts ? pts.filter((x) => x.rank != null && x.rank <= 3).length : 0;
+    const url = location.origin + location.pathname + `?r=${id}`;
+    const line = (t) => `https://line.me/R/oaMessage/@drease/?${encodeURIComponent(`${t} ${name}\n${url}`)}`;
+    const row = (x, i) => `<li class="${i < 3 ? 't3' : ''}${i >= 5 ? ' x' : ''}"><span class="pos">${i + 1}</span><div class="nm"><a href="../?p=${encodeURIComponent(x.id)}" target="_blank" rel="noopener">${E(x.name)}</a><div class="meta">${x.rating != null ? `<span class="star">★ ${x.rating}</span>` : ''}${x.reviews != null ? ` · ${x.reviews.toLocaleString()} รีวิว` : ''}</div></div>${web(x.web)}</li>`;
+    const meRow = `<li class="you${top3 ? ' ok' : ''}"><span class="pos">${E(first.rank == null ? `${first.seen}+` : first.rank)}</span><div class="nm">${E(name)}<span class="tag">ร้านคุณ</span><div class="meta">${p.rating != null ? `<span class="star">★ ${p.rating}</span>` : ''}${p.reviews != null ? ` · ${p.reviews.toLocaleString()} รีวิว` : ''}</div></div>${web(p.website)}<a class="push" href="${line('อยากดันร้าน')}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>ดันร้าน</a></li>`;
+    const inTop = first.top.findIndex((x) => x.id === pid);
+    const rows = first.top.map((x, i) => (x.id === pid ? meRow : row(x, i)));
+    const listHtml = `${rows.join('')}${inTop < 0 ? `<li class="gap">…</li>${meRow}` : ''}`;
+    const areas = sr && sr.areas ? sr.areas.map((a) => a.name) : [];
+    const opt = (xs, cur) => [...new Set([cur, ...xs].filter(Boolean))].map((x) => `<option${x === cur ? ' selected' : ''}>${E(x)}</option>`).join('');
+
+    // ── evidence · outcome ──
+    const me = first.me;
+    const evid = me && r.img.me
+      ? `<div class="h">คุณอยู่ตรงไหนจริง ๆ</div><div class="ann"><img src="${pic('me.jpg')}" alt=""><div class="box${me.rank <= 3 ? ' bl' : ''}" style="top:${(me.top * 100).toFixed(2)}%;height:${(me.height * 100).toFixed(2)}%"><b>คุณอยู่ตรงนี้ · อันดับ ${me.rank}</b></div></div>`
+      : r.img.search ? `<div class="h">ลูกค้าเห็นร้านเหล่านี้ ยังไม่เห็นคุณ</div><div class="ann"><img src="${pic('search.jpg')}" alt=""></div>` : '';
+    const own = r.img.own ? pic('own.jpg') : pic('head.jpg');
+    const two = booking
+      ? `<div class="res"><b>02</b><span class="t">จองจาก Google ได้แล้ว</span><div class="own"><img src="${own}" alt=""></div></div>`
+      : `<div class="res"><b>02</b><span class="t">ปุ่มจองบนหน้า Google</span><div class="own"><img src="${own}" alt=""><div class="dash">ปุ่มจองของคุณจะขึ้นตรงนี้</div></div><em><b>กดปุ่มนี้</b> → มาหน้าเว็บร้านคุณ</em></div>`;
+    const site = `../site/?p=${encodeURIComponent(pid)}`;
+    const menu = near ? `../menu/?b=${encodeURIComponent(near.id)}&shop=${encodeURIComponent(pid)}&view=1` : '';
+    const guest = near ? (near.code ? `https://bookease.co/r/${near.code}` : `../directory/?b=${encodeURIComponent(near.id)}`) : '';
+    const kind = near && near.hotel ? 'โรงแรม' : 'คอนโด';
+
+    $('report').innerHTML = `
+    <section class="card"><div style="display:flex;justify-content:space-between;gap:16px"><div><div class="eye">SHOP RADAR · ${E(thDay(r.checkedAt))}</div><h1>${E(name)}</h1><div style="margin-top:8px"><span class="chip">${E(word || r.term)}</span>${area ? ` &nbsp;<span class="mute">ย่าน${E(area)}</span>` : ''}</div></div>
+      <div class="acts"><button id="pdf">รายงาน PDF</button>${r.img.report ? `<a href="${pic('report.jpg')}" download="Radar-${E(name)}.jpg" target="_blank">ภาพส่ง LINE</a>` : ''}<button id="share">แชร์ลิงก์</button></div></div>
+      <div class="topg"><img class="shot" src="${pic(r.img.head ? 'head.jpg' : 'page.jpg')}" alt="หน้าร้านบน Google"><div><h2>${head}</h2>
+        <div class="st"><div>อันดับ <b class="${top3 ? '' : 'o'}">${E(rank)}</b></div><div>${p.rating == null ? 'ยังไม่มีดาว' : `<b>${p.rating.toFixed(1)}</b><i>★</i>`}</div><div><b class="${few ? 'o' : ''}">${(p.reviews || 0).toLocaleString()}</b> รีวิว</div></div>
+        <div class="ck">${chk.map(([c, m, t]) => `<div><span class="dot ${c}">${m}</span>${t}</div>`).join('')}</div></div></div></section>
+    <section class="card">${word ? `<div class="sel"><select id="sw" aria-label="ประเภท">${opt(WORDS, word)}</select><span>▾</span>ในย่าน <select id="sa" aria-label="ย่าน">${opt(areas, area)}</select><span>▾</span></div>` : `<div class="sel">${E(r.term)}</div>`}
+      <div class="g2"${vol || pts ? '' : ' style="grid-template-columns:1fr"'}>${vol || pts ? `<div>${vol ? `<div class="h">คนค้นต่อเดือน<small>${vol.kind === 'area' ? '' : `แถว${E(vol.area)}`}</small></div><div style="display:flex;align-items:baseline;gap:8px;margin:10px 0 22px"><span class="big">${volNear ? '≈' : ''}${(vol.total + volNear).toLocaleString()}</span><span class="u">ครั้ง</span></div>` : ''}
+        ${pts ? `<div class="h">คนรอบร้านเห็นคุณไหม</div><div class="nine">${pts.map((x, i) => `<span class="${x.rank == null || x.rank > 10 ? '' : x.rank <= 3 ? 'g9' : 'w9'}${sr.points[i] && sr.points[i].centre ? ' c' : ''}">${x.rank == null ? `${sr.maxRank || 40}+` : x.rank}</span>`).join('')}</div><div class="cap">${hit === pts.length ? 'เห็นคุณทุกจุด' : pts.some((x) => x.rank == null || x.rank > 10) ? 'ตรงกลาง = ร้านคุณ · สีแดง = ยังไม่ค่อยเห็นคุณ' : 'ตรงกลาง = ร้านคุณ'}</div>` : ''}</div>` : ''}
+        <div class="${vol || pts ? 'v' : ''}"><div class="h">TOP 10 คลินิกที่ลูกค้าเห็นก่อน</div><ol class="rl folded" id="rl">${listHtml}</ol>${first.top.length > 5 ? '<button class="more" id="more">ดูทั้งหมด 10 คลินิก</button>' : ''}</div></div></section>
+    <section class="card g3"><div>${evid}</div><div class="v"><div class="h">ทำแล้วได้แบบนี้</div><div class="res"><b>01</b><span class="t">QR ขอรีวิว ของคลินิกคุณ</span><div id="qr"></div><em>สแกนแล้วเขียนรีวิวได้ทันที</em></div>${two}</div>
+      <div class="v"><div class="h">${booking ? 'เว็บร้านคุณ' : 'กดจองแล้วมาที่นี่'}</div><div class="mute" style="margin:2px 0 10px">${booking ? 'ที่เราทำให้' : 'เว็บร้านคุณ ที่เราทำให้'}</div><div class="ph" style="height:400px" data-w="390" data-h="1300"><iframe src="${site}&embed=1" title="เว็บร้านคุณ"></iframe></div><a class="go" href="${site}" target="_blank" rel="noopener">เปิดเว็บร้านคุณ →</a><div class="mute">ยังไม่เผยแพร่</div></div></section>
+    <div class="last${near ? '' : ' one'}">${near ? `<section class="card"><div class="h">บริการใกล้คุณ<small>เมนูวางใน${kind}ใกล้คลินิก ทำให้ฟรี</small></div><div class="near"><div class="a4" id="a4"><iframe src="${menu}" title="ตัวอย่างเมนู" width="1280" height="1400"></iframe></div><div><div style="font:700 16px Sarabun;margin-bottom:8px">${near.hotel ? 'แขก' : 'ลูกบ้าน'}สแกน QR แล้วเห็นแบบนี้</div><div class="ph" style="height:384px;width:216px" data-w="390" data-h="1300"><iframe src="${guest}" title="หน้าที่คนสแกนเห็น"></iframe></div></div></div><div class="cap">ตัวอย่างเมนูสำหรับ${kind}ใกล้คลินิกคุณ</div></section>` : ''}
+      <section class="card dark"><div class="h">2 เรื่องที่เราทำให้ก่อน</div><div class="two"><div><b>01</b><span>QR ขอรีวิว วางหน้าเคาน์เตอร์</span><em>ฟรี</em></div>${booking ? `<div><b>02</b><span>${near ? `เมนูวางใน${kind}ใกล้คลินิก` : 'เว็บของคลินิก'}</span><em>ฟรี</em></div>` : '<div><b>02</b><span>ปุ่มจองบนหน้า Google ต่อเข้า LINE</span><em>ผ่าน Dr.Ease</em></div>'}</div>
+        <div class="cta"><a class="ln" href="${line('สนใจ Radar ของ')}" target="_blank" rel="noopener">LINE @drease</a><a class="tel" href="tel:0926414296">โทร 092-641-4296</a></div></section></div>
+    <div class="foot">ข้อมูลจาก Google Maps · ${E(thDay(r.checkedAt))}</div>`;
+    show('report');
+    document.title = `Radar · ${name}`;
+    $('sq').value = name;
+
+    try { new QRCode($('qr'), { text: `https://search.google.com/local/writereview?placeid=${pid}`, width: 390, height: 390, correctLevel: QRCode.CorrectLevel.M }); } catch (e) { console.error('[radar] qr', e); }
+    document.querySelectorAll('.ph').forEach((d) => {
+      const f = d.querySelector('iframe'), w = +d.dataset.w; // taller than the window: notices fixed to the bottom stay out of sight
+      f.width = w; f.height = d.dataset.h; f.style.transform = `scale(${(d.clientWidth / w).toFixed(4)})`;
+    });
+    if (near) fitMenu($('a4'));
+    $('pdf').onclick = () => window.print();
+    $('share').onclick = async () => {
+      try { if (navigator.share) await navigator.share({ title: document.title, url }); else { await navigator.clipboard.writeText(url); $('share').textContent = 'คัดลอกแล้ว'; } }
+      catch (e) { if (e.name !== 'AbortError') console.error('[radar] share', e); }
+    };
+    if ($('more')) $('more').onclick = () => { $('rl').classList.remove('folded'); $('more').remove(); };
+    const again = () => start(pid, `${$('sw').value} ${$('sa').value}`.trim());
+    if ($('sw')) { $('sw').onchange = again; $('sa').onchange = again; }
+    if (IMG) ready(near);
+  }
+  /** The menu page is ours: show exactly its A4 sheet, whatever its place on the screen. */
+  function fitMenu(box, n = 0) {
+    const f = box.querySelector('iframe');
+    let page = null;
+    try { page = f.contentDocument && f.contentDocument.getElementById('page'); } catch (e) { console.error('[radar] menu frame', e); return; }
+    if (!page) { if (n < 60) setTimeout(() => fitMenu(box, n + 1), 500); else { console.error('[radar] menu did not load'); } return; }
+    const q = page.getBoundingClientRect(), s = box.clientWidth / q.width;
+    f.style.transform = `scale(${s.toFixed(4)}) translate(${-q.left}px,${-q.top}px)`;
+    box.style.height = `${Math.round(q.height * s)}px`;
+    box.dataset.ok = '1';
+  }
+  /** Tell the cloud browser when everything in the picture has loaded (or after 25 s at most). */
+  async function ready(near) {
+    const end = Date.now() + 25000, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    await Promise.all([...document.querySelectorAll('#report img')].map((i) => (i.complete ? null : new Promise((r) => { i.onload = r; i.onerror = r; }))));
+    if (document.fonts) await document.fonts.ready;
+    while (near && !$('a4').dataset.ok && Date.now() < end) await wait(500);
+    await wait(6000); // shop photos inside the frames
+    document.body.dataset.ready = '1';
+  }
+
+  $('sf').addEventListener('submit', (e) => { e.preventDefault(); location.href = `../?q=${encodeURIComponent($('sq').value.trim())}`; });
+  const rid = qs.get('r') || '', pid = qs.get('p') || '';
+  if (/^[0-9a-f]{32}$/.test(rid)) poll(rid);
+  else if (/^[A-Za-z0-9_-]{10,200}$/.test(pid)) start(pid, qs.get('t') || '');
+  else location.replace('../');
+}());
+</script>
+</body>
+</html>

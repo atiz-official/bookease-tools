@@ -136,7 +136,8 @@ async function searchOnce(pg, term, placeId, here, withShot) {
     const al = star ? star.getAttribute('aria-label').replace(/,/g, '') : '';
     return { name: a.getAttribute('aria-label') || '', id: (a.href.match(/!19s(ChI[^!?&]+)/) || [])[1] || '',
       rating: al ? parseFloat((al.match(/[\d.]+/) || [])[0]) : null, reviews: al ? parseInt((al.match(/(\d+)\s*รีวิว/) || [])[1] || '', 10) || null : null,
-      web: ([...card.querySelectorAll('a[href^="http"]')].map((x) => x.href).find((h) => !/^https?:\/\/([a-z0-9-]+\.)*google\.[a-z.]+\//i.test(h)) || ''),
+      // only the button Google labels "เว็บไซต์": a card can also hold a booking link (gowabi …), which is not the website
+      web: ([...card.querySelectorAll('a[href^="http"]')].find((x) => /เว็บไซต์|website/i.test(`${x.dataset.value || ''} ${x.getAttribute('aria-label') || ''} ${x.textContent || ''}`)) || {}).href || '',
       ad: /ได้รับการสนับสนุน|Sponsored|โฆษณา/.test(card.textContent || '') };
   }).filter((r) => !r.ad));
   // Opening hours are never shown (Radar rule): hide every open/closed line in the result cards.
@@ -217,7 +218,7 @@ async function searchOnce(pg, term, placeId, here, withShot) {
       const r = a.parentElement.getBoundingClientRect(), f = document.querySelector('div[role="feed"]').getBoundingClientRect();
       return { x: r.x, y: r.y, w: r.width, h: r.height, top: f.y, bottom: Math.min(1500, f.bottom) };
     }, placeId);
-    const y0 = Math.max(b.top, b.y - 260), y1 = Math.min(b.bottom, b.y + b.h + 60);
+    const y0 = Math.max(b.top, b.y - 260), y1 = Math.min(b.bottom, b.y + b.h + 16);
     if (b.w && b.y >= y0 && b.y + b.h <= y1 + 1) {
       meJpg = await pg.screenshot({ type: 'jpeg', quality: 82, clip: { x: b.x, y: y0, width: b.w, height: y1 - y0 } });
       ownJpg = await pg.screenshot({ type: 'jpeg', quality: 84, clip: { x: b.x, y: b.y, width: b.w, height: b.h } });
@@ -268,7 +269,7 @@ export async function reportImage(browser, id, pageUrl = REPORT_PAGE) {
   try {
     const pg = await ctx.newPage();
     await pg.goto(`${pageUrl}?r=${id}&img=1`, { waitUntil: 'domcontentloaded', timeout: 30000 });
-    await pg.waitForSelector('body[data-ready="1"]', { timeout: 60000 });
+    await pg.waitForSelector('body[data-ready="1"]', { state: 'attached', timeout: 60000 });
     return await pg.screenshot({ type: 'jpeg', quality: 86, fullPage: true });
   } finally { await ctx.close().catch((e) => console.error('[clinic] report ctx close', e)); }
 }
