@@ -1031,7 +1031,7 @@ async function clinicView(env, id) {
  * is not billed. Saved per job, so it is worked out once.
  */
 async function clinicPoints(env, url, id) {
-  const key = `clinic/pts/${id}`;
+  const key = `clinic/pts2/${id}`; // pts2: points carry lat/lng for the map
   const saved = await env.REPORTS.get(key, 'json');
   if (saved) return saved;
   const v = await clinicView(env, id);
@@ -1046,7 +1046,7 @@ async function clinicPoints(env, url, id) {
   const areaName = label ? term.slice(label.length).trim() : '';
   const points = grid(b.lat, b.lng, SPACING_M);
   const lists = await Promise.all(points.map((pt) => rankedIds(env, term, pt)));
-  const pts = points.map((pt, i) => { const at = lists[i].indexOf(b.id); return { rank: at === -1 ? null : at + 1, centre: pt.centre }; });
+  const pts = points.map((pt, i) => { const at = lists[i].indexOf(b.id); return { rank: at === -1 ? null : at + 1, centre: pt.centre, lat: pt.lat, lng: pt.lng }; });
   const area = AREAS.find((a) => a.name === areaName);
   let volume = null;
   if (area) volume = pickedVolume({ id: cat, label }, area);
