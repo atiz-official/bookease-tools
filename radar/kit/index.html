@@ -120,7 +120,7 @@ function render(R, place, near) {
   const dist = (p) => Math.round(Math.hypot((p.lng - s.lng) * 111320 * Math.cos(s.lat * Math.PI / 180), (p.lat - s.lat) * 110540));
   let b = BUILDING[s.id] || null;
   if (!b && near) {
-    const list = (near.places || []).filter((p) => (p.reviews || 0) >= 10).sort((x, y) => dist(x) - dist(y));
+    const list = (near.places || []).filter((p) => (p.reviews || 0) >= 10 && /hotel|lodging|inn$|guest_house|hostel|motel|bed_and_breakfast|apartment|condominium/.test(p.primaryType || '')).sort((x, y) => dist(x) - dist(y));
     if (list[0]) b = { id: list[0].id, name: list[0].name, m: dist(list[0]) };
   }
 

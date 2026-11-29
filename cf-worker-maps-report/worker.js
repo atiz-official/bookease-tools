@@ -90,7 +90,7 @@ const BIAS_RADIUS_M = 300;   // "someone standing here searches"
 const PAGES = 2;             // 20 per page → rank up to 40
 const CACHE_SECONDS = 7 * 24 * 3600; // how long a shared link keeps working (/view)
 const FRESH_SECONDS = 3 * 3600;      // a new check re-uses a report younger than this; rank moves with time of day
-const DAILY_CAP = { report: 300, find: 1500 };
+const DAILY_CAP = { report: 300, find: 1500, clinic: 60 }; // clinic: cloud browser time (free plan 10 min/day)
 
 // ── helpers ─────────────────────────────────────────────────────────
 
@@ -98,7 +98,7 @@ function cors(origin) {
   return {
     'Access-Control-Allow-Origin': ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0],
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Allow-Headers': 'Content-Type, X-Shot-Key',
     'Access-Control-Max-Age': '86400',
     'Vary': 'Origin',
   };
@@ -241,13 +241,27 @@ async function find(env, q) {
     }
   }
   const r = await google(env, 'places:searchText',
-    'places.id,places.displayName,places.formattedAddress,places.location,places.googleMapsUri',
+    'places.id,places.displayName,places.formattedAddress,places.location,places.googleMapsUri,places.types,places.primaryType',
     { ...searchBody(text, lat, lng, radius), pageSize: 5 });
   // A shop whose name is exactly what was typed (or what the link named) goes first.
   const same = (a) => a.replace(/\s+/g, '').toLowerCase() === text.replace(/\s+/g, '').toLowerCase();
-  const candidates = (r.places || []).map(slim);
+  const candidates = (r.places || []).map((p) => ({ ...slim(p), kind: placeKind(p) }));
   candidates.sort((a, b) => same(b.name) - same(a.name));
   return { candidates };
+}
+
+/** One entry at radar.bookease.co (Art 2026-11-28): a clinic gets Clinic Radar, everything else Shop Radar. Aesthetic
+ *  clinics and beauty salons share Google types, so the page also offers a one-tap switch. */
+const CLINIC_TYPES = new Set(['doctor', 'dentist', 'dental_clinic', 'hospital', 'general_hospital', 'medical_clinic', 'skin_care_clinic', 'medical_center', 'physiotherapist']);
+export function placeKind(p) {
+  const types = [p.primaryType, ...(p.types || [])].filter(Boolean);
+  if (types.some((t) => CLINIC_TYPES.has(t))) return 'clinic';
+  // Google files many aesthetic clinics as beauty_salon / spa, so the name decides there; a hair, nail or barber shop
+  // called "... Clinic" stays a shop.
+  if (/^(hair_salon|hair_care|nail_salon|barber_shop|massage|thai_massage)$/.test(p.primaryType || '')) return 'shop';
+  const name = (p.displayName && p.displayName.text) || p.name || '';
+  if (/คลินิก|clinic|ทันตกรรม|dental|โรงพยาบาล|hospital/i.test(name)) return 'clinic';
+  return 'shop';
 }
 
 // ── /report ─────────────────────────────────────────────────────────
@@ -487,7 +501,7 @@ const spacingParam = (v) => (SPACINGS.includes(Number(v)) ? Number(v) : SPACING_
 async function underDailyCap(env, url, kind) {
   const day = new Date().toISOString().slice(0, 10);
   const cap = DAILY_CAP[kind];
-  const kv = env.RATE_LIMIT || (kind === 'report' ? env.REPORTS : null);
+  const kv = env.RATE_LIMIT || (kind === 'report' || kind === 'clinic' ? env.REPORTS : null);
   if (kv) {
     const key = `cap:${kind}:${day}`;
     const n = parseInt((await kv.get(key)) || '0', 10);
@@ -898,6 +912,151 @@ async function bldEnsure(env, b) {
   return rec;
 }
 
+
+// ── real Google Maps picture of the shop (Shop Radar "proof first", Art 2026-11-23) ──
+// Every report asks for one. The iMac (radar/shots/watch.mjs) takes the queue, shoots the shop's own Maps page in
+// headless Chrome and uploads the picture here; the report and offer pages show it as soon as it lands.
+// Queue in D1 (strongly consistent, so the iMac sees a new shop within one poll); pictures in KV for 7 days, like reports.
+const SHOT_TTL = CACHE_SECONDS;
+const SHOT_FAIL_TTL = 24 * 3600; // a shop that could not be shot is not retried for a day
+const shotId = (v) => (/^[A-Za-z0-9_-]{10,200}$/.test(v || '') ? v : '');
+// Result of each shot (meta + picture) also lives in D1 (shot_state), because KV is not read-after-write: a page that asked
+// before the picture landed got KV's cached "not found" for up to 60 s, saw "none" once the queue row was gone, and hid
+// the picture (found live 2026-11-24). D1 answers the new state at once. KV stays as the fallback for older shots.
+async function shotDb(env, sql, binds, mode) {
+  const run = () => { const st = env.GROWTH_DB.prepare(sql).bind(...binds); return mode === 'all' ? st.all() : mode === 'first' ? st.first() : st.run(); };
+  try { return await run(); } catch (e) {
+    if (!/no such table/i.test(String(e && e.message))) throw e;
+    await env.GROWTH_DB.prepare('CREATE TABLE IF NOT EXISTS shot_queue (place_id TEXT PRIMARY KEY, queued_at INTEGER NOT NULL)').run();
+    await env.GROWTH_DB.prepare('CREATE TABLE IF NOT EXISTS shot_state (place_id TEXT PRIMARY KEY, meta TEXT NOT NULL, jpg BLOB, until INTEGER NOT NULL)').run();
+    return run();
+  }
+}
+async function shotState(env, placeId) {
+  if (!env.GROWTH_DB) return null;
+  return shotDb(env, 'SELECT meta, until FROM shot_state WHERE place_id = ? AND until > ?', [placeId, Date.now()], 'first');
+}
+async function queueShot(env, placeId) {
+  if (!env.GROWTH_DB || !env.REPORTS || !shotId(placeId)) return;
+  if (await shotState(env, placeId)) return; // have it, or it failed today
+  if (await env.REPORTS.get(`shot/meta/${placeId}`)) return; // same, from before shot_state existed
+  await shotDb(env, 'INSERT OR IGNORE INTO shot_queue (place_id, queued_at) VALUES (?, ?)', [placeId, Date.now()]);
+}
+async function shotKeyOk(env, request) {
+  const got = new TextEncoder().encode(request.headers.get('X-Shot-Key') || '');
+  const want = new TextEncoder().encode(env.SHOT_KEY || '');
+  if (!want.length || got.length !== want.length) return false;
+  return crypto.subtle.timingSafeEqual ? crypto.subtle.timingSafeEqual(got, want) : got.every((b, i) => b === want[i]);
+}
+async function shotStatus(env, placeId) {
+  const row = await shotState(env, placeId);
+  if (row) {
+    try { return JSON.parse(row.meta); } catch (e) { console.error('[shot] bad meta', placeId, e); }
+  }
+  const meta = await env.REPORTS.get(`shot/meta/${placeId}`, 'json');
+  if (meta) return meta;
+  const q = env.GROWTH_DB ? await shotDb(env, 'SELECT queued_at FROM shot_queue WHERE place_id = ?', [placeId], 'first') : null;
+  return q ? { status: 'pending', queuedAt: q.queued_at } : { status: 'none' };
+}
+
+
+// ── Clinic Radar (public, self-serve · radar.bookease.co/clinic/, Art 2026-11-28) ──
+// /clinic/start makes a job; the cloud shooter (cf-radar-shooter) takes the clinic's Google Maps page, a real Maps search
+// for "<type> <area>" 3 times and the website on a phone; the page (radar/clinic/) builds Template V1.0 from that.
+// The report link carries a random 32-hex id (unguessable) and is noindex. Public Google data only.
+const CLINIC_ID = /^[0-9a-f]{32}$/;
+const CLINIC_REUSE_MS = 24 * 3600 * 1000; // the same clinic + search word within a day opens the same report
+const CLINIC_SCHEMA = [
+  `CREATE TABLE IF NOT EXISTS clinic_job (id TEXT PRIMARY KEY, place_id TEXT NOT NULL, term TEXT NOT NULL, status TEXT NOT NULL,
+     created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, base TEXT, result TEXT, error TEXT, tries INTEGER NOT NULL DEFAULT 0)`,
+  'CREATE INDEX IF NOT EXISTS clinic_job_q ON clinic_job (status, created_at)',
+];
+async function clinicDb(env) { await env.GROWTH_DB.batch(CLINIC_SCHEMA.map((q) => env.GROWTH_DB.prepare(q))); return env.GROWTH_DB; }
+/** What a patient types: the clinic type (from Google's type / Thai category / name) + the nearest area. */
+function clinicWord(p) {
+  const t = (p.types || []).join(' ');
+  const s = `${(p.primaryTypeDisplayName && p.primaryTypeDisplayName.text) || ''} ${(p.displayName && p.displayName.text) || ''}`;
+  if (/dent/.test(t) || /ทันต|ฟัน|dental/i.test(s)) return 'คลินิกทันตกรรม';
+  if (/veterin/.test(t) || /สัตว|vet/i.test(s)) return 'คลินิกสัตว์';
+  if (/physiotherap/.test(t) || /กายภาพ|physio/i.test(s)) return 'คลินิกกายภาพบำบัด';
+  if (/ศัลยกรรม|plastic surgery/i.test(s)) return 'คลินิกศัลยกรรม';
+  if (/skin_care|beauty/.test(t) || /ความงาม|ผิว|เสริมสวย|aesthetic|beauty|skin/i.test(s)) return 'คลินิกความงาม';
+  return 'คลินิก';
+}
+function clinicArea(p) {
+  if (p.location) {
+    const here = { lat: p.location.latitude, lng: p.location.longitude };
+    let best = null, bd = Infinity;
+    for (const a of AREAS) { const d = metres(here, a); if (d < bd && d <= AREA_RADIUS_M) { best = a; bd = d; } }
+    if (best) return best.name;
+  }
+  const pick = (k) => (p.addressComponents || []).find((c) => (c.types || []).includes(k));
+  const c = pick('sublocality_level_1') || pick('locality') || pick('administrative_area_level_2') || pick('administrative_area_level_1');
+  return c ? String(c.longText || c.shortText || '').replace(/^(เขต|อำเภอ|อ\.|แขวง|ตำบล|จังหวัด|จ\.)\s*/, '').trim() : '';
+}
+async function clinicStart(env, placeId, wanted, underCap) {
+  const p = await google(env, `places/${encodeURIComponent(placeId)}?languageCode=th&regionCode=TH`,
+    'id,displayName,formattedAddress,location,rating,userRatingCount,websiteUri,types,primaryTypeDisplayName,googleMapsUri,addressComponents,businessStatus');
+  const area = clinicArea(p);
+  const auto = `${clinicWord(p)}${area ? ` ${area}` : ''}`;
+  const term = String(wanted || '').replace(/\s+/g, ' ').trim().slice(0, 60) || auto;
+  const db = await clinicDb(env);
+  const old = await db.prepare("SELECT id FROM clinic_job WHERE place_id = ? AND term = ? AND created_at > ? AND status != 'failed' ORDER BY created_at DESC LIMIT 1")
+    .bind(placeId, term, Date.now() - CLINIC_REUSE_MS).first();
+  if (old) return { id: old.id, reused: true };
+  if (!(await underCap())) return { error: 'full_today' }; // only new reports use cloud browser time
+  const id = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
+  const base = { ...slim(p), autoTerm: auto, word: clinicWord(p), area, status: p.businessStatus || '' };
+  await db.prepare('INSERT INTO clinic_job (id, place_id, term, status, created_at, updated_at, base) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    .bind(id, placeId, term, 'queued', Date.now(), Date.now(), JSON.stringify(base)).run();
+  return { id };
+}
+async function clinicView(env, id) {
+  const db = await clinicDb(env);
+  const j = await db.prepare('SELECT * FROM clinic_job WHERE id = ?').bind(id).first();
+  if (!j) return null;
+  const out = { id: j.id, status: j.status, term: j.term, createdAt: j.created_at, base: JSON.parse(j.base || '{}') };
+  if (j.status === 'ready') out.result = JSON.parse(j.result);
+  if (j.status === 'queued' || j.status === 'running') {
+    const a = await db.prepare("SELECT COUNT(*) n FROM clinic_job WHERE status IN ('queued','running') AND created_at < ?").bind(j.created_at).first();
+    out.ahead = a ? a.n : 0;
+  }
+  return out;
+}
+
+/**
+ * The clinic report's market part with the SAME search word and area as its rank (Art 2026-11-28: both rank methods
+ * always use one word + one area). 9 points around the clinic, each searching the job's own term ("คลินิกความงาม
+ * เพลินจิต"), and the search volume of the area named in that term (not the nearest landmark). Text Search IDs-only
+ * is not billed. Saved per job, so it is worked out once.
+ */
+async function clinicPoints(env, url, id) {
+  const key = `clinic/pts2/${id}`; // pts2: points carry lat/lng for the map
+  const saved = await env.REPORTS.get(key, 'json');
+  if (saved) return saved;
+  const v = await clinicView(env, id);
+  if (!v) return null;
+  const b = v.base || {};
+  if (b.lat == null || b.lng == null) return { error: 'no_location' };
+  if (!(await underDailyCap(env, url, 'report'))) return { error: 'full_today' };
+  const term = v.term;
+  const label = (CATEGORIES.find((c) => term === c.label || term.startsWith(`${c.label} `)) || {}).label
+    || ['คลินิกทันตกรรม', 'คลินิกกายภาพบำบัด', 'คลินิกศัลยกรรม', 'คลินิกสัตว์', 'คลินิก'].find((w) => term === w || term.startsWith(`${w} `)) || '';
+  const cat = (CATEGORIES.find((c) => c.label === label) || { id: 'other' }).id;
+  const areaName = label ? term.slice(label.length).trim() : '';
+  const points = grid(b.lat, b.lng, SPACING_M);
+  const lists = await Promise.all(points.map((pt) => rankedIds(env, term, pt)));
+  const pts = points.map((pt, i) => { const at = lists[i].indexOf(b.id); return { rank: at === -1 ? null : at + 1, centre: pt.centre, lat: pt.lat, lng: pt.lng }; });
+  const area = AREAS.find((a) => a.name === areaName);
+  let volume = null;
+  if (area) volume = pickedVolume({ id: cat, label }, area);
+  else if (areaName) { const d = districtVolume(cat, areaName, label); if (d) volume = { kind: 'district', area: areaName, asOf: asOfFor(cat, label, d), total: d.total, rows: d.rows }; }
+  const out = { term, word: label, area: areaName, category: cat, maxRank: PAGES * 20, spacingM: SPACING_M, points: pts, volume, checkedAt: new Date().toISOString() };
+  try { await env.REPORTS.put(key, JSON.stringify(out), { expirationTtl: CACHE_SECONDS }); }
+  catch (e) { console.error('[clinic] save points', id, e); }
+  return out;
+}
+
 // ── handler ─────────────────────────────────────────────────────────
 
 export { growthCard, growthFlex, growthLadder, lineWeekly, lineSignatureOk };
@@ -919,6 +1078,7 @@ export default {
         const saved = await loadReport(env, request.url,
           reportKey(placeId, catParam(q.get('c')), areaParam(q.get('a')), spacingParam(q.get('s'))));
         if (!saved || outdated(saved)) return json({ error: 'not_found' }, 404, origin);
+        await queueShot(env, placeId).catch((e) => console.error('[shot] queue', e && e.stack || e));
         return json(withVolume(saved), 200, origin);
       }
 
@@ -930,6 +1090,29 @@ export default {
         const res = await fetch(`${PLACES}/${name}/media?maxWidthPx=${w}&key=${env.GOOGLE_PLACES_KEY}`, { cf: { cacheTtl: 86400, cacheEverything: true } });
         if (!res.ok) { console.error('[maps-report] photo', res.status, name.slice(0, 80)); return json({ error: 'photo_unavailable' }, 502, origin); }
         return new Response(res.body, { headers: { ...cors(origin), 'Content-Type': res.headers.get('Content-Type') || 'image/jpeg', 'Cache-Control': 'public, max-age=86400' } });
+      }
+
+
+      // Clinic Radar: status + report data (polled by the page), and its pictures.
+      if (request.method === 'GET' && url.pathname === '/clinic/view') {
+        const id = url.searchParams.get('id') || '';
+        if (!CLINIC_ID.test(id)) return json({ error: 'bad_id' }, 400, origin);
+        const v = await clinicView(env, id);
+        return v ? json(v, 200, origin, { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' }) : json({ error: 'not_found' }, 404, origin);
+      }
+      if (request.method === 'GET' && url.pathname === '/clinic/points') {
+        const id = url.searchParams.get('id') || '';
+        if (!CLINIC_ID.test(id)) return json({ error: 'bad_id' }, 400, origin);
+        const out = await clinicPoints(env, request.url, id);
+        if (!out) return json({ error: 'not_found' }, 404, origin);
+        return json(out, out.error === 'full_today' ? 429 : out.error ? 400 : 200, origin, { 'X-Robots-Tag': 'noindex' });
+      }
+      if (request.method === 'GET' && url.pathname === '/clinic/img') {
+        const id = url.searchParams.get('id') || '', n = url.searchParams.get('n') || '';
+        if (!CLINIC_ID.test(id) || !/^(page|head|rows|claim|search|me|own|phone|report)\.jpg$/.test(n)) return json({ error: 'bad_id' }, 400, origin);
+        const img = await env.REPORTS.get(`clinic/img/${id}/${n}`, 'arrayBuffer');
+        if (!img) return json({ error: 'not_found' }, 404, origin);
+        return new Response(img, { headers: { ...cors(origin), 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400', 'X-Robots-Tag': 'noindex' } });
       }
 
       // BookEase Growth weekly report data for one tracked shop (read-only).
@@ -959,6 +1142,50 @@ export default {
         for (const ev of events) {
           try { await lineEvent(env, ev); } catch (e) { console.error('[line] event', e && e.stack || e); }
         }
+        return json({ ok: true }, 200, origin);
+      }
+
+      // The shop's real Google Maps picture: status + list (page), the image itself, and the iMac's queue/upload.
+      if (request.method === 'GET' && url.pathname === '/shot') {
+        const id = shotId(url.searchParams.get('p'));
+        if (!id) return json({ error: 'bad_place_id' }, 400, origin);
+        return json(await shotStatus(env, id), 200, origin, { 'Cache-Control': 'no-store' });
+      }
+      if (request.method === 'GET' && url.pathname === '/shot/img') {
+        const id = shotId(url.searchParams.get('p'));
+        if (!id) return json({ error: 'bad_place_id' }, 400, origin);
+        const row = env.GROWTH_DB ? await shotDb(env, 'SELECT jpg FROM shot_state WHERE place_id = ? AND until > ? AND jpg IS NOT NULL', [id, Date.now()], 'first') : null;
+        const img = row && row.jpg ? new Uint8Array(row.jpg) : await env.REPORTS.get(`shot/img/${id}`, 'arrayBuffer');
+        if (!img) return json({ error: 'not_found' }, 404, origin);
+        return new Response(img, { headers: { ...cors(origin), 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=3600' } });
+      }
+      if (url.pathname === '/shot/queue' || url.pathname === '/shot/upload' || url.pathname === '/shot/fail') {
+        if (!(await shotKeyOk(env, request))) return json({ error: 'unauthorized' }, 401, origin);
+        if (request.method === 'GET' && url.pathname === '/shot/queue') {
+          const r = await shotDb(env, 'SELECT place_id, queued_at FROM shot_queue ORDER BY queued_at LIMIT 20', [], 'all');
+          return json({ queue: (r.results || []).map((x) => ({ id: x.place_id, queuedAt: x.queued_at })) }, 200, origin);
+        }
+        if (request.method !== 'POST') return json({ error: 'method_not_allowed' }, 405, origin);
+        let b;
+        try { b = await request.json(); } catch { return json({ error: 'invalid_json' }, 400, origin); }
+        const id = shotId(String(b.id || ''));
+        if (!id) return json({ error: 'bad_place_id' }, 400, origin);
+        if (url.pathname === '/shot/upload') {
+          const jpg = Uint8Array.from(atob(String(b.jpg || '')), (c) => c.charCodeAt(0));
+          if (jpg.length < 2000 || jpg[0] !== 0xFF || jpg[1] !== 0xD8) return json({ error: 'not_a_jpeg' }, 400, origin);
+          const marks = (Array.isArray(b.marks) ? b.marks : []).slice(0, 6).map((m, i) => ({ n: i + 1, kind: String(m.kind || '').slice(0, 10), text: String(m.text || '').slice(0, 120) }));
+          const meta = { status: 'ready', date: String(b.date || '').slice(0, 10), name: String(b.name || '').slice(0, 160), marks };
+          await env.REPORTS.put(`shot/img/${id}`, jpg, { expirationTtl: SHOT_TTL });
+          await env.REPORTS.put(`shot/meta/${id}`, JSON.stringify(meta), { expirationTtl: SHOT_TTL });
+          await shotDb(env, 'INSERT OR REPLACE INTO shot_state (place_id, meta, jpg, until) VALUES (?, ?, ?, ?)', [id, JSON.stringify(meta), jpg.buffer, Date.now() + SHOT_TTL * 1000]);
+        } else {
+          await env.REPORTS.put(`shot/meta/${id}`, JSON.stringify({ status: 'none' }), { expirationTtl: SHOT_FAIL_TTL });
+          await shotDb(env, 'INSERT OR REPLACE INTO shot_state (place_id, meta, jpg, until) VALUES (?, ?, NULL, ?)', [id, JSON.stringify({ status: 'none' }), Date.now() + SHOT_FAIL_TTL * 1000]);
+          console.error('[shot] failed', id, String(b.why || '').slice(0, 200));
+        }
+        // State first, then the queue row: a page polling in between sees "pending" or the result, never "none".
+        await shotDb(env, 'DELETE FROM shot_queue WHERE place_id = ?', [id]);
+        await shotDb(env, 'DELETE FROM shot_state WHERE until < ?', [Date.now()]);
         return json({ ok: true }, 200, origin);
       }
 
@@ -1030,6 +1257,15 @@ export default {
         if (!cfg) return json({ error: 'not_due' }, 409, origin);
         const snap = await growthRun(env, cfg);
         return json(snap, snap.skipped ? 409 : 200, origin);
+      }
+
+
+      if (url.pathname === '/clinic/start') {
+        const placeId = String(body.placeId || '');
+        if (!/^[A-Za-z0-9_-]{10,200}$/.test(placeId)) return json({ error: 'bad_place_id' }, 400, origin);
+        if (!env.GROWTH_DB) return json({ error: 'server_misconfigured' }, 500, origin);
+        const out = await clinicStart(env, placeId, body.term, () => underDailyCap(env, request.url, 'clinic'));
+        return json(out, out.error ? 429 : 200, origin);
       }
 
       if (url.pathname === '/find') {
@@ -1181,6 +1417,8 @@ export default {
         if (!/^[A-Za-z0-9_-]{10,200}$/.test(placeId)) return json({ error: 'bad_place_id' }, 400, origin);
         const key = reportKey(placeId, cat, area, spacing);
         const old = await loadReport(env, request.url, key);
+        // Ask for the shop's Google Maps picture before answering, so the page's first /shot call already sees "pending".
+        await queueShot(env, placeId).catch((e) => console.error('[shot] queue', e && e.stack || e));
         if (old && !outdated(old) && Date.now() - Date.parse(old.checkedAt) < FRESH_SECONDS * 1000) return json({ ...withVolume(old), cached: true }, 200, origin);
         if (!(await underDailyCap(env, request.url, 'report'))) return json({ error: 'full_today' }, 429, origin);
         const report = await buildReport(env, placeId, cat, area, spacing);
