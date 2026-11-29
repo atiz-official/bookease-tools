@@ -63,7 +63,11 @@ async function placePage(pg, placeId) {
     const web = document.querySelector('a[data-item-id="authority"]');
     const phone = document.querySelector('button[data-item-id^="phone"]');
     const claim = document.querySelector('[data-item-id="merchant"]');
-    const site = (web && (web.getAttribute('aria-label') || '').replace(/^เว็บไซต์:\s*/, '').trim()) || '';
+    // The real link behind Google's "เว็บไซต์" button (what a customer opens), not the short text Google shows: the text
+    // drops "www." and "http://", and guessing https://<text> called a working site broken (ราชเทวีคลินิก, 29 Nov).
+    let href = (web && web.href) || '';
+    try { const g = new URL(href); if (/google\./.test(g.hostname) && g.pathname === '/url') href = g.searchParams.get('q') || g.searchParams.get('url') || ''; } catch (e) { href = ''; }
+    const site = (/^https?:\/\//i.test(href) && href) || (web && (web.getAttribute('aria-label') || '').replace(/^เว็บไซต์:\s*/, '').trim()) || '';
     const rows = { stars: box(starsRow), partner: box(partner), linkRow: box(linkRow), web: box(web), phone: box(phone), claim: box(claim), addr: box(addr) };
     const rating = stars ? parseFloat((stars.getAttribute('aria-label').match(/[\d.]+/) || [])[0]) : null;
     const nrev = reviews ? parseInt((reviews.getAttribute('aria-label').replace(/,/g, '').match(/\d+/) || [])[0], 10) : null;
@@ -237,12 +241,22 @@ async function websiteOnPhone(browser, site) {
   const ctx = await browser.newContext(PHONE);
   try {
     const pg = await ctx.newPage();
-    let status = 0, err = '';
-    try {
-      const res = await pg.goto(u.toString(), { waitUntil: 'domcontentloaded', timeout: 20000 });
-      status = res ? res.status() : 0;
-    } catch (e) { err = String(e && e.message || e).slice(0, 160); }
-    if (err) return { kind: 'broken', host: u.hostname.replace(/^www\./, ''), why: err, login: /AUTH_CREDENTIALS|401/.test(err) };
+    // Say "cannot open" only when no usual form of the address opens: the link itself, then with/without www, then http.
+    const bare = u.hostname.replace(/^www\./, ''), path = `${u.pathname}${u.search}`;
+    const tries = [u.toString(), ...['https://www.', 'http://', 'http://www.', 'https://'].map((s) => `${s}${bare}${path}`)]
+      .filter((x, i, a) => a.indexOf(x) === i);
+    let status = 0, err = '', opened = '';
+    for (const t of tries) {
+      try {
+        const res = await pg.goto(t, { waitUntil: 'domcontentloaded', timeout: 15000 });
+        status = res ? res.status() : 0; err = ''; opened = t;
+        if (status < 400) break;
+      } catch (e) { err = String(e && e.message || e).slice(0, 160); if (/AUTH_CREDENTIALS|401/.test(err)) break; }
+    }
+    if (err && opened) { // a later form failed after one answered (with an error code): show the one that answered
+      try { const res = await pg.goto(opened, { waitUntil: 'domcontentloaded', timeout: 15000 }); status = res ? res.status() : status; } catch (e) { console.error('[clinic] site reopen', opened, e && e.message); }
+    }
+    if (err && !opened) return { kind: 'broken', host: bare, why: err, tried: tries.length, login: /AUTH_CREDENTIALS|401/.test(err) };
     await pg.waitForTimeout(2500);
     const seen = await pg.evaluate(() => {
       const H = innerHeight;
@@ -258,7 +272,7 @@ async function websiteOnPhone(browser, site) {
     });
     const jpg = await pg.screenshot({ type: 'jpeg', quality: 78 });
     const finalHost = new URL(pg.url()).hostname.replace(/^www\./, '');
-    return { kind: status >= 400 || seen.login ? 'broken' : 'ok', host: u.hostname.replace(/^www\./, ''), finalHost, status, ...seen, jpg };
+    return { kind: status >= 400 || seen.login ? 'broken' : 'ok', host: bare, finalHost, status, opened, ...seen, jpg };
   } finally { await ctx.close().catch((e) => console.error('[clinic] phone ctx close', e)); }
 }
 
