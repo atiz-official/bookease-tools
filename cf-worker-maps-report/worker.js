@@ -1024,6 +1024,39 @@ async function clinicView(env, id) {
   return out;
 }
 
+/**
+ * The clinic report's market part with the SAME search word and area as its rank (Art 2026-11-28: both rank methods
+ * always use one word + one area). 9 points around the clinic, each searching the job's own term ("คลินิกความงาม
+ * เพลินจิต"), and the search volume of the area named in that term (not the nearest landmark). Text Search IDs-only
+ * is not billed. Saved per job, so it is worked out once.
+ */
+async function clinicPoints(env, url, id) {
+  const key = `clinic/pts/${id}`;
+  const saved = await env.REPORTS.get(key, 'json');
+  if (saved) return saved;
+  const v = await clinicView(env, id);
+  if (!v) return null;
+  const b = v.base || {};
+  if (b.lat == null || b.lng == null) return { error: 'no_location' };
+  if (!(await underDailyCap(env, url, 'report'))) return { error: 'full_today' };
+  const term = v.term;
+  const label = (CATEGORIES.find((c) => term === c.label || term.startsWith(`${c.label} `)) || {}).label
+    || ['คลินิกทันตกรรม', 'คลินิกกายภาพบำบัด', 'คลินิกศัลยกรรม', 'คลินิกสัตว์', 'คลินิก'].find((w) => term === w || term.startsWith(`${w} `)) || '';
+  const cat = (CATEGORIES.find((c) => c.label === label) || { id: 'other' }).id;
+  const areaName = label ? term.slice(label.length).trim() : '';
+  const points = grid(b.lat, b.lng, SPACING_M);
+  const lists = await Promise.all(points.map((pt) => rankedIds(env, term, pt)));
+  const pts = points.map((pt, i) => { const at = lists[i].indexOf(b.id); return { rank: at === -1 ? null : at + 1, centre: pt.centre }; });
+  const area = AREAS.find((a) => a.name === areaName);
+  let volume = null;
+  if (area) volume = pickedVolume({ id: cat, label }, area);
+  else if (areaName) { const d = districtVolume(cat, areaName, label); if (d) volume = { kind: 'district', area: areaName, asOf: asOfFor(cat, label, d), total: d.total, rows: d.rows }; }
+  const out = { term, word: label, area: areaName, category: cat, maxRank: PAGES * 20, spacingM: SPACING_M, points: pts, volume, checkedAt: new Date().toISOString() };
+  try { await env.REPORTS.put(key, JSON.stringify(out), { expirationTtl: CACHE_SECONDS }); }
+  catch (e) { console.error('[clinic] save points', id, e); }
+  return out;
+}
+
 // ── handler ─────────────────────────────────────────────────────────
 
 export { growthCard, growthFlex, growthLadder, lineWeekly, lineSignatureOk };
@@ -1066,6 +1099,13 @@ export default {
         if (!CLINIC_ID.test(id)) return json({ error: 'bad_id' }, 400, origin);
         const v = await clinicView(env, id);
         return v ? json(v, 200, origin, { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' }) : json({ error: 'not_found' }, 404, origin);
+      }
+      if (request.method === 'GET' && url.pathname === '/clinic/points') {
+        const id = url.searchParams.get('id') || '';
+        if (!CLINIC_ID.test(id)) return json({ error: 'bad_id' }, 400, origin);
+        const out = await clinicPoints(env, request.url, id);
+        if (!out) return json({ error: 'not_found' }, 404, origin);
+        return json(out, out.error === 'full_today' ? 429 : out.error ? 400 : 200, origin, { 'X-Robots-Tag': 'noindex' });
       }
       if (request.method === 'GET' && url.pathname === '/clinic/img') {
         const id = url.searchParams.get('id') || '', n = url.searchParams.get('n') || '';
