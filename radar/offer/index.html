@@ -59,6 +59,7 @@ h1{font:700 24px/1.25 Anuphan;margin:14px 0 2px;text-wrap:balance}
 .msg a{display:inline-block;margin-top:12px;color:var(--blue);font-weight:600}
 </style>
 <script src="../shots/shot.js?v=20261124a"></script>
+<script src="../track.js?v=20261130a" data-product="bookease" data-page="offer"></script>
 </head>
 <body>
 <div class="wrap" id="app"><p class="msg">กำลังเปิดผลตรวจ…</p></div>
@@ -157,6 +158,11 @@ function render(r) {
     ${STAFF ? `<div class="staff"><b>สำหรับทีม</b> · ส่งลิงก์นี้ให้ร้านทาง LINE (ร้านกด "เริ่มเลย" แล้วเห็นยอดชำระและจ่ายได้ทันที ไม่ต้องส่งใบเสนอราคา)
       <input id="link" readonly value="${esc(self)}"><button id="copy">คัดลอกลิงก์</button> <span id="ok" hidden>คัดลอกแล้ว</span></div>` : ''}`;
   if (window.radarShot) window.radarShot($('gshot'), s.id, '../shots/', { compact: true, api: API });
+  // Funnel steps (atiz-ops TRACKING.md): offer opened → "เริ่มเลย" pressed. Value = monthly price before VAT.
+  if (window.radarTrack) {
+    window.radarTrack('view_offer', { shop_id: s.id, value: rec.price, currency: 'THB' });
+    $('go').addEventListener('click', () => window.radarTrack('begin_checkout', { shop_id: s.id, value: rec.price, currency: 'THB' }));
+  }
   $('more').onclick = () => { $('all').hidden = !$('all').hidden; $('more').textContent = $('all').hidden ? 'ดูแพ็กเกจอื่น' : 'ซ่อนแพ็กเกจ'; };
   if (STAFF) {
     $('copy').onclick = async () => {
