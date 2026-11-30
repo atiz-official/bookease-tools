@@ -173,7 +173,8 @@ function render(name, pool) {
   } catch (e) { console.error('[dir] qr', e); }
 }
 
-if (B) hit(B, 'view', `dir-${VIA}`);
+// shown inside a Radar report (embed=1): a preview, not a guest's scan, so not counted
+if (B && new URLSearchParams(location.search).get('embed') !== '1') hit(B, 'view', `dir-${VIA}`);
 load().catch((e) => { console.error('[dir] load', e); $('app').innerHTML = `<p class="err">โหลดรายชื่อร้านไม่ได้ (${esc(e.message)}) ลองใหม่อีกครั้ง</p>`; });
 </script>
 </body>
