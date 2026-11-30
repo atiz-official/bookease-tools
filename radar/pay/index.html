@@ -57,6 +57,7 @@ h1{font:700 22px/1.3 Anuphan;margin:16px 0 4px;text-wrap:balance}
 .paid-for{margin-top:2px;text-wrap:balance}
 .paid-for span{display:block;color:var(--ink-2);font-weight:500;margin-top:2px}
 </style>
+<script src="../track.js?v=20261130a" data-product="bookease" data-page="pay"></script>
 </head>
 <body>
 <div class="wrap" id="app"><p class="msg">กำลังเปิดคำสั่งซื้อ…</p></div>
@@ -94,6 +95,8 @@ const monthNow = () => { const d = new Date(Date.now() + 7 * 3600e3); return `${
 const ph = (s) => String(s).split(' ').map((w) => `<span class="nw">${esc(w)}</span>`).join(' ');
 const lineMsg = (text) => `https://line.me/R/oaMessage/${LINE_OA}/?${encodeURIComponent(text)}`;
 let SHOP = { id: P, name: qs.get('n') || '', address: '' };
+// LINE links opened from code: stamp the visitor's source + count line_click (radar/track.js).
+const viaLine = (url) => (window.radarTrack ? window.radarTrack.line(url) : url);
 const payByLine = () => lineMsg(`ขอชำระบริการโปรโมทร้าน BookEase ${baht(LIST)} บาท/เดือน + VAT = ${satText(totalSat(LIST))} บาท\nร้าน: ${SHOP.name}\nรหัสร้าน: ${SHOP.id}`);
 
 async function loadShop() {
@@ -151,7 +154,7 @@ async function startPay() {
     if (res.ok && o && o.status === 'PAID') { location.replace(`${back}&order=${encodeURIComponent(o.orderId)}&t=${LIST}`); return; }
     if (res.ok && o && o.invoiceUrl) { location.href = o.invoiceUrl; return; }
     // Online payment not switched on yet (Atiz Rail answers 503 payments_off): send the bill to LINE so the team replies with how to pay.
-    if (res.status === 503 && data && (data.message === 'payments_off' || data.error === 'payments_off')) { location.href = payByLine(); return; }
+    if (res.status === 503 && data && (data.message === 'payments_off' || data.error === 'payments_off')) { location.href = viaLine(payByLine()); return; }
     throw new Error(`checkout ${res.status} ${(data && data.error) || ''}`);
   } catch (e) {
     console.error('[pay] checkout', e);
@@ -209,7 +212,7 @@ function done(o) {
   <p class="foot">${ph(`ผู้ขาย: ${SELLER}`)}<br>${ph(`LINE ${LINE_OA}`)} · <span class="nw">${PHONE}</span></p>`;
   $('tx-send').onclick = () => {
     const text = `ขอใบกำกับภาษี\nเลขคำสั่งซื้อ: ${o.orderId}\nยอด: ${satText(o.amountSatang)} บาท\nชื่อ: ${$('tx-n').value.trim()}\nเลขผู้เสียภาษี: ${$('tx-id').value.trim()}\nที่อยู่: ${$('tx-a').value.trim()}`;
-    location.href = lineMsg(text);
+    location.href = viaLine(lineMsg(text));
   };
 }
 
