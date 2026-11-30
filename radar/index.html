@@ -105,6 +105,28 @@ h2{font-size:20px;font-weight:800;line-height:1.3;text-wrap:balance}
 .bld .mk{font:700 13.5px Sarabun;color:var(--blue);text-decoration:none;white-space:nowrap}
 @media (max-width:520px){.bld li{grid-template-columns:1fr;gap:2px}.bld li b{white-space:normal}}
 .bld .mk:hover{text-decoration:underline;text-underline-offset:3px}
+.ph{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:22px;background:#fff;width:100%;max-width:240px;height:400px}
+.ph iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0}
+.after-g{display:grid;grid-template-columns:1fr 1fr 1.1fr;gap:22px;margin-top:12px;align-items:start}
+.after .res{display:flex;flex-direction:column;gap:8px}
+.after .res>b,.after .free>div>b{font:800 13px Inter;color:var(--blue)}
+.after .t{font:700 16px Sarabun}
+.after .qr img,.after .qr canvas{width:100%!important;max-width:200px;height:auto!important;display:block}
+.after em{font-style:normal;font-size:13px;color:var(--ink-3)}
+.after .go{font:700 14px Sarabun;color:var(--blue);text-decoration:none}
+.after .free{background:#14213d;color:#fff;border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.after .free>div{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;font-size:15px}
+.after .free>div>b{color:#8fb4ff}
+.after .free>div>em{color:#7ee2a8;font-weight:700;font-size:14px}
+.after .free .btn{margin-top:4px;text-align:center;display:block;text-decoration:none}
+.after .free small{color:#b8c2d6;font-size:12.5px;text-align:center}
+.bld .guest{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.bld .guest .ph{width:180px;height:300px}
+.bld .guest p{font-size:14px;color:var(--ink-3)}
+.bld .guest p b{display:block;color:var(--ink);font-size:15px;margin-bottom:4px}
+@media (max-width:760px){.after-g{grid-template-columns:1fr}.ph{max-width:260px}}
+@media (max-width:520px){.bld .guest{grid-template-columns:1fr;justify-items:center;text-align:center}}
+@media print{.after .res:nth-child(2),.bld .guest{display:none}.after-g{grid-template-columns:1fr 1.4fr}}
 .vol-note{margin-top:8px;font-size:13.5px;line-height:1.5;color:var(--ink-3);max-width:640px}
 .vol-note b{color:var(--ink-2);font-weight:700}
 .vol-parts{max-width:320px;line-height:1.7;margin-bottom:4px}
@@ -314,6 +336,7 @@ a.web{text-decoration:none;max-width:150px;overflow:hidden;text-overflow:ellipsi
 
 <script src="volume.js?v=20261117c"></script>
 <script src="shots/shot.js?v=20261124a"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
 /* ── config ─────────────────────────────────────────────────────── */
 const CONFIG = {
@@ -376,7 +399,7 @@ $('f-find').addEventListener('submit', async (ev) => {
     const { candidates } = await api('/find', { q: $('q').value });
     if (!candidates.length) { fail($('find-err'), 'ไม่เจอร้านนี้บน Google Maps ลองวางลิงก์ร้านแทน'); return; }
     $('cands').innerHTML = candidates.map((c) =>
-      `<button class="cand" data-id="${esc(c.id)}" data-kind="${c.kind === 'clinic' ? 'clinic' : 'shop'}"><div><strong>${esc(c.name)}</strong><small>${esc(c.address)}</small></div><span>${c.kind === 'clinic' ? 'ใช่คลินิกนี้' : 'ใช่ร้านนี้'}</span></button>`).join('');
+      `<button class="cand" data-id="${esc(c.id)}" data-kind="${c.kind === 'clinic' ? 'clinic' : 'shop'}"><div><strong>${esc(c.name)}</strong><small>${esc(c.address)}</small></div><span>ดูรายงาน</span></button>`).join('');
     $('cands').hidden = false;
   } catch (e) { fail($('find-err'), say(e.message)); }
   finally { btn.disabled = false; }
@@ -386,7 +409,7 @@ $('cands').addEventListener('click', (ev) => {
   const b = ev.target.closest('.cand');
   if (!b) return;
   // One entry (Art 2026-11-28): a clinic (doctor / dentist / hospital / skin or aesthetic clinic, from its Google type)
-  // gets Clinic Radar; everything else Shop Radar. Each report has a one-tap switch for when the guess is wrong.
+  // gets Clinic Radar; everything else Shop Radar. The owner never picks (Art 2026-11-30): no switch on either report.
   if (b.dataset.kind === 'clinic') { location.href = `clinic/?p=${encodeURIComponent(b.dataset.id)}`; return; }
   run(b.dataset.id);
 });
@@ -468,11 +491,25 @@ function choices() {
 }
 const kmText = (m) => (m < 1000 ? `${m} ม.` : `${m / 1000} กม.`);
 
+// Same rule as the worker's placeKind(): a clinic by its type or by its name; a hair, nail or barber shop called
+// "... Clinic" stays a shop. Reports carry no Google types, so the shop type and the name decide here.
+function clinicLike(r) {
+  if (!r || !r.shop) return false;
+  const c = r.category || {};
+  if (/^(salon|barber|nail|massage|tattoo)$/.test(c.id || '')) return false;
+  return isClinic(r) || /คลินิก|clinic|ทันตกรรม|dental|โรงพยาบาล|hospital/i.test(r.shop.name || '')
+    || (c.id === 'other' && /แพทย์|หมอ|ทันต|โรงพยาบาล|กายภาพ|physio/i.test(c.label || ''));
+}
 function render(report, inPlace) {
+  if (clinicLike(report) && !new URLSearchParams(location.search).get('demo')) {
+    location.replace(`clinic/?p=${encodeURIComponent(report.shop.id)}`);
+    return;
+  }
   R = report; KW = 0; SEL = null;
   document.title = `${R.shop.name} · Shop Radar`;
   paint();
   show('s-report');
+  fitPhones(); // paint() ran while the report was hidden (width 0)
   if (!inPlace) window.scrollTo(0, 0);
 }
 
@@ -516,7 +553,7 @@ function typePicker() {
   if (!R.categories || !R.categories.length) return `<span>${esc(cat().label)}</span>`;
   const known = R.categories.some((c) => c.id === cat().id);
   const opts = (known ? [] : [`<option value="" selected>${esc(cat().label)}</option>`])
-    .concat(R.categories.map((c) => `<option value="${esc(c.id)}"${c.id === cat().id ? ' selected' : ''}>${esc(c.label)}</option>`));
+    .concat(R.categories.filter((c) => c.id !== 'clinic' || c.id === cat().id).map((c) => `<option value="${esc(c.id)}"${c.id === cat().id ? ' selected' : ''}>${esc(c.label)}</option>`));
   return `<select class="area-pick" id="type-pick" aria-label="เปลี่ยนประเภทร้าน">${opts.join('')}</select>`;
 }
 
@@ -756,7 +793,7 @@ function paint() {
   </header>
   <section class="card">
     <button class="shop-q" id="shop-q" type="button" aria-label="ค้นร้านอื่น แทน ${esc(s.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>${esc(s.name)}</span></button>
-    <p class="shop-meta">${meta}<a href="${esc(s.mapsUrl || mapsLink(s.id))}" target="_blank" rel="noopener">ดูใน Google Maps</a><a href="site/?p=${encodeURIComponent(s.id)}" target="_blank" rel="noopener">ตัวอย่างเว็บร้าน</a><a href="offer/?p=${encodeURIComponent(s.id)}${R.category && R.category.id ? `&c=${encodeURIComponent(R.category.id)}` : ''}" target="_blank" rel="noopener">แพ็กเกจที่แนะนำ</a><a href="#" id="pdf">ดาวน์โหลด PDF</a><a href="clinic/?p=${encodeURIComponent(s.id)}">นี่คือคลินิก · ดูแบบ Clinic Radar</a></p>
+    <p class="shop-meta">${meta}<a href="${esc(s.mapsUrl || mapsLink(s.id))}" target="_blank" rel="noopener">ดูใน Google Maps</a><a href="site/?p=${encodeURIComponent(s.id)}" target="_blank" rel="noopener">ตัวอย่างเว็บร้าน</a><a href="offer/?p=${encodeURIComponent(s.id)}${R.category && R.category.id ? `&c=${encodeURIComponent(R.category.id)}` : ''}" target="_blank" rel="noopener">แพ็กเกจที่แนะนำ</a><a href="#" id="pdf">ดาวน์โหลด PDF</a></p>
     <div class="proof" id="gshot" hidden></div>
     ${headline(k)}
   </section>
@@ -783,6 +820,7 @@ function paint() {
   </section>
 
   ${gapCard(k)}
+  ${afterCard()}
   ${bottom.length ? `<section class="${bottom.length > 1 ? 'bottom' : ''}">${bottom.join('')}</section>` : ''}
   <section class="card bld" id="bld" hidden></section>
   <footer class="print-only print-foot">
@@ -829,8 +867,47 @@ ${url}`;
   if (pdf) pdf.addEventListener('click', savePdf);
   fitPickers();
   drawMap(k);
+  drawQr(s.id);
+  fitPhones();
   loadBuildings(s);
 }
+
+// "ทำแล้วได้แบบนี้" (from Clinic Radar, Art 2026-11-30): what the owner gets, shown with their own shop — a review QR
+// that works today and the website we built for them, on a phone. Then the two things we do first, free.
+function afterCard() {
+  const id = encodeURIComponent(R.shop.id);
+  return `<section class="card after" id="after">
+    <h2>ทำแล้วได้แบบนี้</h2>
+    <div class="after-g">
+      <div class="res"><b>01</b><span class="t">QR ขอรีวิว ของร้านคุณ</span><div class="qr" id="qr"></div><em>สแกนแล้วเขียนรีวิวได้ทันที</em></div>
+      <div class="res"><b>02</b><span class="t">เว็บร้านคุณ ที่เราทำให้</span><div class="ph" data-w="390" data-h="1300"><iframe src="site/?p=${id}&embed=1" title="เว็บร้านคุณ" loading="lazy"></iframe></div><a class="go" href="site/?p=${id}" target="_blank" rel="noopener">เปิดเว็บร้านคุณ →</a><em>ยังไม่เผยแพร่</em></div>
+      <div class="free"><span class="t">2 เรื่องที่เราทำให้ก่อน</span>
+        <div><b>01</b><span>QR ขอรีวิว วางหน้าเคาน์เตอร์</span><em>ฟรี</em></div>
+        <div><b>02</b><span>เมนูวางในโรงแรมหรือคอนโดใกล้ร้าน</span><em>ฟรี</em></div>
+        <a class="btn" id="free-go" target="_blank" rel="noopener" href="${freeLine()}">ขอ 2 อย่างนี้ฟรี</a>
+        <small>ทัก LINE ${contactOa(R)} · ไม่ผูกมัด</small></div>
+    </div>
+  </section>`;
+}
+function freeLine() {
+  const url = `${location.origin}${location.pathname}${link(R)}`;
+  return `https://line.me/R/oaMessage/${contactOa(R)}/?${encodeURIComponent(`ร้าน ${R.shop.name}\nขอ QR ขอรีวิว และเมนูวางในโรงแรมใกล้ร้าน ฟรี\n${url}`)}`;
+}
+// Phone previews: the page is drawn at phone width, then scaled to the box.
+function fitPhones() {
+  document.querySelectorAll('#s-report .ph').forEach((d) => {
+    const f = d.querySelector('iframe'), w = +d.dataset.w;
+    f.width = w; f.height = d.dataset.h; f.style.transform = `scale(${(d.clientWidth / w).toFixed(4)})`;
+  });
+}
+function drawQr(id) {
+  const el = $('qr');
+  if (!el) return;
+  if (!window.QRCode) { console.error('[report] qrcode library missing'); el.closest('.res').hidden = true; return; }
+  try { new QRCode(el, { text: `https://search.google.com/local/writereview?placeid=${id}`, width: 390, height: 390, correctLevel: QRCode.CorrectLevel.M }); }
+  catch (e) { console.error('[report] qr', e); el.closest('.res').hidden = true; }
+}
+addEventListener('resize', () => { if (R && !$('s-report').hidden) fitPhones(); });
 
 // Hotels and condos near the shop (found on Google, not partners). Each can get its own service menu.
 async function loadBuildings(s) {
@@ -849,8 +926,11 @@ async function loadBuildings(s) {
   const dist = (x) => (x < 60 ? 'อาคารเดียวกัน / ติดกัน' : `ห่าง ${Math.round(x / 10) * 10} ม.`);
   box.innerHTML = `<h2>โรงแรมและคอนโดใกล้ร้าน</h2><p class="sub">${list.length} แห่งในระยะ 800 ม. · ข้อมูลจาก Google</p>
     <ul>${list.map((p) => `<li><div><b>${esc(p.name)}</b><small>${dist(m(p))} · <a href="${esc(p.mapsUrl || mapsLink(p.id))}" target="_blank" rel="noopener">ดูบนแผนที่</a></small></div>
-      <a class="mk" href="menu/?b=${encodeURIComponent(p.id)}&shop=${encodeURIComponent(s.id)}&edit=1" target="_blank" rel="noopener">ร้านบริการใกล้ฉัน →</a></li>`).join('')}</ul>`;
+      <a class="mk" href="menu/?b=${encodeURIComponent(p.id)}&shop=${encodeURIComponent(s.id)}&edit=1" target="_blank" rel="noopener">ร้านบริการใกล้ฉัน →</a></li>`).join('')}</ul>
+    <div class="guest"><div class="ph" data-w="390" data-h="1300"><iframe src="directory/?b=${encodeURIComponent(list[0].id)}&embed=1" title="หน้าที่แขกสแกนเห็น" loading="lazy"></iframe></div>
+      <p><b>คนที่ ${esc(list[0].name)} สแกน QR แล้วเห็นแบบนี้</b>ร้านคุณอยู่ในรายการบริการใกล้ที่พัก เราทำเมนูนี้ให้ฟรี</p></div>`;
   box.hidden = false;
+  fitPhones();
 }
 
 $('s-report').addEventListener('click', (ev) => {
