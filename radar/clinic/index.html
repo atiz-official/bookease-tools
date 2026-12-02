@@ -80,6 +80,7 @@ h2{font:800 27px/1.4 Sarabun}h2 u{text-decoration-color:var(--blue);text-underli
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="../volume.js?v=20261117c"></script>
+<script src="../market.js?v=20261202a"></script>
 <script>
 (function () {
   const API = 'https://bookease-maps-report.atiz-cloudflare-account.workers.dev';
@@ -153,29 +154,26 @@ h2{font:800 27px/1.4 Sarabun}h2 u{text-decoration-color:var(--blue);text-underli
     setTimeout(() => waitForImage(id, n + 1), 6000);
   }
 
-  // Shop Radar's own report for the 9 points and the search volume (saved 7 days, so it is asked for once a week).
-  /** The 9 points on a real Google map (same way as Shop Radar): Google's map of the clinic, each point at its true spot. */
-  function placeMap9(c, pts) {
-    const el = $('map9');
-    if (!el || c.lat == null || pts.some((x) => x.lat == null)) return;
-    let z = 16;
-    const off = (p) => { const s = 256 * 2 ** z, x = (l) => (l + 180) / 360 * s, y = (a) => { const t = a * Math.PI / 180; return (1 - Math.log(Math.tan(t) + 1 / Math.cos(t)) / Math.PI) / 2 * s; }; return { dx: x(p.lng) - x(c.lng), dy: y(p.lat) - y(c.lat) }; };
-    const span = () => Math.max(...pts.map((p) => Math.max(Math.abs(off(p).dx), Math.abs(off(p).dy)))) * 2 + 70;
-    while (z > 11 && (span() > el.clientWidth || span() > el.clientHeight)) z--;
-    el.insertAdjacentHTML('afterbegin', `<iframe title="แผนที่ Google รอบคลินิก" onload="this.dataset.ok=1" src="https://maps.google.com/maps?q=${c.lat},${c.lng}&z=${z}&t=m&hl=th&output=embed"></iframe>`);
-    el.querySelectorAll('.d').forEach((n, i) => { const o = off(pts[i]); n.style.left = `calc(50% + ${o.dx}px)`; n.style.top = `calc(50% + ${o.dy}px)`; });
-  }
-  async function clinicPoints(id) {
+  // The market section is Shop Radar's report for the same word and area (one report for shops and clinics, Art
+  // 2026-12-02): volume, the 9 points, both search words and the TOP 10. Saved 7 days, so mostly free to open.
+  const WORD_ID = { 'คลินิกความงาม': 'clinic', 'คลินิกทันตกรรม': 'dental', 'คลินิกกายภาพบำบัด': 'physio', 'คลินิกศัลยกรรม': 'surgery', 'คลินิกสัตว์': 'vet', 'คลินิก': 'anyclinic' };
+  async function shopRadar(pid, word, area, sp) {
+    const get = async (a) => {
+      const q = `p=${encodeURIComponent(pid)}${WORD_ID[word] ? `&c=${WORD_ID[word]}` : ''}${a ? `&a=${encodeURIComponent(a)}` : ''}${sp && sp !== 500 ? `&s=${sp}` : ''}`;
+      const r = await fetch(`${API}/view?${q}`);
+      if (r.ok) return r.json();
+      const body = { placeId: pid };
+      if (WORD_ID[word]) body.cat = WORD_ID[word];
+      if (a) body.area = a;
+      if (sp) body.spacing = sp;
+      return post('/report', body);
+    };
     try {
-      const r = await fetch(`${API}/clinic/points?id=${id}`);
-      if (!r.ok) { console.error('[radar] clinic points', r.status); return null; }
-      return await r.json();
-    } catch (e) { console.error('[radar] clinic points', e); return null; }
-  }
-  async function shopRadar(pid) {
-    try {
-      const r = await fetch(`${API}/view?p=${encodeURIComponent(pid)}`);
-      return r.ok ? await r.json() : await post('/report', { placeId: pid });
+      let R = await get('');
+      // the clinic's own area (from its search word) when Shop Radar's nearest landmark is another one
+      const want = R && area && R.areas && R.areas.find((a) => a.name === area);
+      if (want && !(R.area && R.area.name === area)) R = await get(want.id);
+      return R;
     } catch (e) { console.error('[radar] shop radar', e); return null; }
   }
   const HOTEL = /hotel|lodging|inn$|guest_house|hostel|motel|bed_and_breakfast/, CONDO = /apartment|condominium/;
@@ -214,9 +212,7 @@ h2{font:800 27px/1.4 Sarabun}h2 u{text-decoration-color:var(--blue);text-underli
     const rank = rankText(lists), worst = lists.length ? Math.max(...lists.map((s) => (s.rank == null ? 999 : s.rank))) : 999;
     const top3 = worst <= 3;
     const booking = !!(p.partner || p.linkRow);
-    const [sr, near, cp] = await Promise.all([shopRadar(pid), building(b), clinicPoints(id)]);
-    // The market part uses the report's own word + area (Art 2026-11-28): /clinic/points, never Shop Radar's nearest landmark.
-    const mk = cp && !cp.error && cp.term === r.term ? cp : null;
+    const [sr, near] = await Promise.all([shopRadar(pid, word, area), building(b)]);
 
     // ── top ──
     const star = p.rating == null ? '' : p.rating === 5 ? '5 ดาวเต็ม' : p.rating >= 4.5 ? `${p.rating.toFixed(1)} ดาว` : '';
@@ -234,20 +230,21 @@ h2{font:800 27px/1.4 Sarabun}h2 u{text-decoration-color:var(--blue);text-underli
       few ? ['w', '!', 'รีวิวยังน้อย'] : ['g', '✓', 'รีวิวเยอะ'],
     ];
 
-    // ── market ──
-    const vol = mk && mk.volume && mk.volume.total && /^(area|district)$/.test(mk.volume.kind) ? mk.volume : null;
-    const volNear = vol ? window.RadarVolume.nearShare(mk.category, vol.total) : 0; // same figure as Shop Radar
-    const pts = mk ? mk.points : null;
-    const hit = pts ? pts.filter((x) => x.rank != null && x.rank <= 3).length : 0;
+    // ── market (radar/market.js, the same section as Shop Radar) ──
     const url = location.origin + location.pathname + `?r=${id}`;
-    const line = (t) => `https://line.me/R/oaMessage/@drease/?${encodeURIComponent(`${t} ${name}\n${url}`)}`;
-    const row = (x, i) => `<li class="${i < 3 ? 't3' : ''}${i >= 5 ? ' x' : ''}"><span class="pos">${i + 1}</span><div class="nm"><a href="https://www.google.com/maps/place/?q=place_id:${encodeURIComponent(x.id)}" target="_blank" rel="noopener">${E(x.name)}</a><div class="meta">${x.rating != null ? `<span class="star">★ ${x.rating}</span>` : ''}${x.reviews != null ? ` · ${x.reviews.toLocaleString()} รีวิว` : ''}</div></div>${web(x.web)}</li>`;
-    const meRow = `<li class="you${top3 ? ' ok' : ''}"><span class="pos">${E(first.rank == null ? `${first.seen}+` : first.rank)}</span><div class="nm">${E(name)}<span class="tag">ร้านคุณ</span><div class="meta">${p.rating != null ? `<span class="star">★ ${p.rating}</span>` : ''}${p.reviews != null ? ` · ${p.reviews.toLocaleString()} รีวิว` : ''}</div></div>${web(p.website)}<a class="push" href="${line('อยากดันร้าน')}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>ดันร้าน</a></li>`;
-    const inTop = first.top.findIndex((x) => x.id === pid);
-    const rows = first.top.map((x, i) => (x.id === pid ? meRow : row(x, i)));
-    const listHtml = `${rows.join('')}${inTop < 0 ? `<li class="gap">…</li>${meRow}` : ''}`;
-    const areas = sr && sr.areas ? sr.areas.map((a) => a.name) : [];
+    const line = (t) => `https://line.me/R/oaMessage/@drease/?${encodeURIComponent(`${t} ${name}
+${url}`)}`;
     const opt = (xs, cur) => [...new Set([cur, ...xs].filter(Boolean))].map((x) => `<option${x === cur ? ' selected' : ''}>${E(x)}</option>`).join('');
+    // "<word> <area>": the real Google Maps search of this report, so the box says the same as the headline above.
+    const seen = lists.length ? Math.max(...lists.map((s) => s.seen || 0)) : 0;
+    const found = lists.some((s) => s.rank != null), fewShown = !found && seen < 40;
+    const named = lists.length ? { term: r.term, big: found ? `อันดับ ${rank}` : fewShown ? 'ไม่เจอคลินิกคุณ' : `ไม่ติด ${seen} อันดับ`, cls: window.RadarMarket.tier(worst === 999 ? null : worst), note: fewShown ? `ใน ${seen} คลินิกที่ Google Maps แสดง · ค้น ${lists.length} รอบ` : `ค้นใน Google Maps ${lists.length} รอบ` } : null;
+    const market = (R) => (R && R.keywords ? window.RadarMarket.html({
+      R, kind: 'clinic', mapId: 'map9', named, pushHref: line('อยากดันร้าน'),
+      volNear: R.volume ? window.RadarVolume.nearShare(R.category && R.category.id, R.volume.total) : 0,
+      typeSel: word ? `<select id="sw" aria-label="ประเภท">${opt(WORDS, word)}</select>` : `<span class="fix">${E(r.term)}</span>`,
+      areaSel: word ? `<select id="sa" aria-label="ย่าน">${opt(R.areas ? R.areas.map((a) => a.name) : [], area)}</select>` : '',
+    }) : '');
 
     // ── evidence · outcome ──
     const me = first.me;
@@ -269,10 +266,7 @@ h2{font:800 27px/1.4 Sarabun}h2 u{text-decoration-color:var(--blue);text-underli
       <div class="topg"><img class="shot" src="${pic(r.img.head ? 'head.jpg' : 'page.jpg')}" alt="หน้าร้านบน Google"><div><h2>${head}</h2>
         <div class="st"><div>อันดับ <b class="${top3 ? '' : 'o'}">${E(rank)}</b></div><div>${p.rating == null ? 'ยังไม่มีดาว' : `<b>${p.rating.toFixed(1)}</b><i>★</i>`}</div><div><b class="${few ? 'o' : ''}">${(p.reviews || 0).toLocaleString()}</b> รีวิว</div></div>
         <div class="ck">${chk.map(([c, m, t]) => `<div><span class="dot ${c}">${m}</span>${t}</div>`).join('')}</div></div></div></section>
-    <section class="card">${word ? `<div class="sel"><select id="sw" aria-label="ประเภท">${opt(WORDS, word)}</select><span>▾</span>ในย่าน <select id="sa" aria-label="ย่าน">${opt(areas, area)}</select><span>▾</span></div>` : `<div class="sel">${E(r.term)}</div>`}
-      <div class="g2"${vol || pts ? '' : ' style="grid-template-columns:1fr"'}>${vol || pts ? `<div>${vol ? `<div class="h">คนค้นต่อเดือน<small>${vol.kind === 'area' ? '' : `แถว${E(vol.area)}`}</small></div><div style="display:flex;align-items:baseline;gap:8px;margin:10px 0 22px"><span class="big">${volNear ? '≈' : ''}${(vol.total + volNear).toLocaleString()}</span><span class="u">ครั้ง</span></div>` : ''}
-        ${pts ? `<div class="h">คนรอบร้านเห็นคุณไหม</div><div class="map9" id="map9">${pts.map((x, i) => `<span class="d ${x.rank == null || x.rank > 10 ? '' : x.rank <= 3 ? 'g9' : 'w9'}${x.centre ? ' c' : ''}">${x.rank == null ? `${mk.maxRank || 40}+` : x.rank}</span>`).join('')}</div><div class="cap">${hit === pts.length ? 'เห็นคุณทุกจุด' : pts.some((x) => x.rank == null || x.rank > 10) ? 'ตรงกลาง = ร้านคุณ · สีแดง = ยังไม่ค่อยเห็นคุณ' : 'ตรงกลาง = ร้านคุณ'}</div>` : ''}</div>` : ''}
-        <div class="${vol || pts ? 'v' : ''}"><div class="h">TOP 10 คลินิกที่ลูกค้าเห็นก่อน</div><ol class="rl folded" id="rl">${listHtml}</ol>${first.top.length > 5 ? '<button class="more" id="more">ดูทั้งหมด 10 คลินิก</button>' : ''}</div></div></section>
+    <div id="mkw">${market(sr)}</div>
     <section class="card g3"><div>${evid}</div><div class="v"><div class="h">ทำแล้วได้แบบนี้</div><div class="res"><b>01</b><span class="t">QR ขอรีวิว ของคลินิกคุณ</span><div id="qr"></div><em>สแกนแล้วเขียนรีวิวได้ทันที</em></div>${two}</div>
       <div class="v"><div class="h">${booking ? 'เว็บร้านคุณ' : 'กดจองแล้วมาที่นี่'}</div><div class="mute" style="margin:2px 0 10px">${booking ? 'ที่เราทำให้' : 'เว็บร้านคุณ ที่เราทำให้'}</div><div class="ph" style="height:400px" data-w="390" data-h="1300"><iframe src="${site}&embed=1" title="เว็บร้านคุณ"></iframe></div><a class="go" href="${site}" target="_blank" rel="noopener">เปิดเว็บร้านคุณ →</a><div class="mute">ยังไม่เผยแพร่</div></div></section>
     <div class="last${near ? '' : ' one'}">${near ? `<section class="card"><div class="h">บริการใกล้คุณ<small>เมนูวางใน${kind}ใกล้คลินิก ทำให้ฟรี</small></div><div class="near"><div class="a4" id="a4"><iframe src="${menu}" title="ตัวอย่างเมนู" width="1280" height="1400"></iframe></div><div><div style="font:700 16px Sarabun;margin-bottom:8px">${near.hotel ? 'แขก' : 'ลูกบ้าน'}สแกน QR แล้วเห็นแบบนี้</div><div class="ph" style="height:384px;width:216px" data-w="390" data-h="1300"><iframe id="guest" title="หน้าที่คนสแกนเห็น"></iframe></div></div></div><div class="cap">ตัวอย่างเมนูสำหรับ${kind}ใกล้คลินิกคุณ</div></section>` : ''}
@@ -280,7 +274,13 @@ h2{font:800 27px/1.4 Sarabun}h2 u{text-decoration-color:var(--blue);text-underli
         <div class="cta"><a class="ln" href="${line('สนใจ Radar ของ')}" target="_blank" rel="noopener">LINE @drease</a><a class="tel" href="tel:0926414296">โทร 092-641-4296</a></div></section></div>
     <div class="foot">ข้อมูลจาก Google Maps · ${E(thDay(r.checkedAt))}</div>`;
     show('report');
-    if (pts) placeMap9(b, pts);
+    const drawMarket = (R) => {
+      window.RadarMarket.wire();
+      if (!R || !R.points) return;
+      const k = R.keywords[0];
+      window.RadarMarket.mapStatic($('map9'), { lat: R.shop.lat, lng: R.shop.lng }, R.points.map((pt, i) => ({ ...pt, rank: k.points[i].rank })), R.maxRank || 40);
+    };
+    drawMarket(sr);
     if (!r.img.report) waitForImage(v.id);
     document.title = `Radar · ${name}`;
     $('sq').value = name;
@@ -296,9 +296,18 @@ h2{font:800 27px/1.4 Sarabun}h2 u{text-decoration-color:var(--blue);text-underli
       try { if (navigator.share) await navigator.share({ title: document.title, url }); else { await navigator.clipboard.writeText(url); $('share').textContent = 'คัดลอกแล้ว'; } }
       catch (e) { if (e.name !== 'AbortError') console.error('[radar] share', e); }
     };
-    if ($('more')) $('more').onclick = () => { $('rl').classList.remove('folded'); $('more').remove(); };
-    const again = () => start(pid, `${$('sw').value} ${$('sa').value}`.trim());
-    if ($('sw')) { $('sw').onchange = again; $('sa').onchange = again; }
+    // type or area → a new report (the Google Maps search changes); distance → only the market section
+    $('report').addEventListener('change', (e) => { if (e.target.id === 'sw' || e.target.id === 'sa') start(pid, `${$('sw').value} ${$('sa').value}`.trim()); });
+    $('report').addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-sp]');
+      if (!b || b.getAttribute('aria-pressed') === 'true') return;
+      $('mkw').style.opacity = '.5';
+      const R = await shopRadar(pid, word, area, +b.dataset.sp);
+      $('mkw').style.opacity = '';
+      if (!R) return;
+      $('mkw').innerHTML = market(R);
+      drawMarket(R);
+    });
     if (IMG) ready(near);
   }
   /** The guest page is on another host: make sure it answers before it is framed, else show our own list of the same place. */
