@@ -59,6 +59,13 @@ export const CATEGORIES = [
   { id: 'clinic', label: 'คลินิกความงาม', primary: ['skin_care_clinic'], broad: [], name: /คลินิก.*(ความงาม|ผิว)|ความงาม.*คลินิก|beauty clinic|aesthetic|skin clinic/i },
   { id: 'tattoo', label: 'ร้านสัก', primary: ['body_art_service', 'tattoo_shop'], broad: [], name: /ร้านสัก|สักลาย|tattoo/i },
 ];
+// Clinic words a report can be asked for by id: the clinic page's type picker (one report for shops and clinics,
+// Art 2026-12-02). Same words as clinicWord(). Not in the shop type picker; their volume comes from volumes-more.js.
+const CLINIC_CATS = [
+  { id: 'dental', label: 'คลินิกทันตกรรม' }, { id: 'physio', label: 'คลินิกกายภาพบำบัด' }, { id: 'surgery', label: 'คลินิกศัลยกรรม' },
+  { id: 'vet', label: 'คลินิกสัตว์' }, { id: 'anyclinic', label: 'คลินิก' },
+];
+const askable = (id) => CATEGORIES.find((c) => c.id === id) || CLINIC_CATS.find((c) => c.id === id) || null;
 
 /**
  * A saved report searched with a word we no longer use: check it again instead of showing it.
@@ -360,7 +367,7 @@ async function buildReport(env, placeId, catId, areaId, spacing = SPACING_M) {
   // Shop type: the one asked for, else read from the Google listing. A shop outside our own types still gets a
   // search word, chosen automatically (keywords.js: Google type → name → Google's Thai name → reviews), but no
   // search volume. The owner is never asked (Art 2026-11-18).
-  const asked = CATEGORIES.find((c) => c.id === catId) || null;
+  const asked = askable(catId);
   let found = asked || detectCategory(shopRaw);
   let other = found ? null : wordFromListing(shopRaw);
   let reviewHits = 0;
@@ -397,6 +404,12 @@ async function buildReport(env, placeId, catId, areaId, spacing = SPACING_M) {
   const points = grid(shop.lat, shop.lng, spacing);
   const centre = points.find((p) => p.centre);
   const hub = area ? { lat: area.lat, lng: area.lng } : centre; // where the "shops shown first" list is taken
+  // The same word with the place's name ("ร้านนวด อโศก"), searched from the same spot as the TOP 10: what someone who
+  // types the area's name sees. The report shows both words side by side (Art 2026-12-02, unified report mockup), so
+  // a shop that is first at its door but missing for "<word> <area>" sees both. Outside our areas: the district from
+  // the address. IDs only = not billed.
+  const district = (/(?:เขต|อำเภอ)\s*([ก-๙]+)/.exec(shop.address || '') || [])[1] || '';
+  const placeName = area ? area.name : district;
 
   const DETAIL = 'places.id,places.displayName,places.formattedAddress,places.location,places.googleMapsUri,places.rating,places.userRatingCount,places.websiteUri';
   const NAMES = 'places.id,places.displayName,places.googleMapsUri';
@@ -405,8 +418,9 @@ async function buildReport(env, placeId, catId, areaId, spacing = SPACING_M) {
   const hubJobs = KEYWORDS.map((kw) => (area ? rankedIds(env, kw, hub) : null));
   const detailJobs = KEYWORDS.map((kw) => google(env, 'places:searchText', DETAIL, searchBody(kw, hub.lat, hub.lng, BIAS_RADIUS_M)));
   const nameJobs = KEYWORDS.map((kw) => (area ? google(env, 'places:searchText', NAMES, searchBody(kw, centre.lat, centre.lng, BIAS_RADIUS_M)) : null));
-  const [rankLists, hubLists, detailLists, nameLists] = await Promise.all([
-    Promise.all(rankJobs), Promise.all(hubJobs), Promise.all(detailJobs), Promise.all(nameJobs)]);
+  const namedJobs = KEYWORDS.map((kw) => (placeName ? rankedIds(env, `${kw} ${placeName}`, hub) : null));
+  const [rankLists, hubLists, detailLists, nameLists, namedLists] = await Promise.all([
+    Promise.all(rankJobs), Promise.all(hubJobs), Promise.all(detailJobs), Promise.all(nameJobs), Promise.all(namedJobs)]);
 
   const places = {};
   for (const d of nameLists) for (const p of (d && d.places) || []) places[p.id] = { ...slim(p), detail: false };
@@ -434,11 +448,12 @@ async function buildReport(env, placeId, catId, areaId, spacing = SPACING_M) {
       hubRank: hubAt === -1 ? null : hubAt + 1,
       ahead,
       top10: hubIds.slice(0, 10), // the first ten shops Google shows from the hub, the shop included if it is there
+      named: namedLists[ki] ? (() => { const at = namedLists[ki].indexOf(shop.id); return { term: `${kw} ${placeName}`, rank: at === -1 ? null : at + 1, seen: namedLists[ki].length }; })() : null,
     };
   });
 
   return {
-    version: 9,
+    version: 10,
     checkedAt: new Date().toISOString(),
     maxRank: PAGES * 20,
     spacingM: spacing,
@@ -466,7 +481,7 @@ function withVolume(r) {
 // ── cache + rate limit ──────────────────────────────────────────────
 
 // One saved report per shop, shop type, neighbourhood and distance. 'auto' = "whatever the tool chose".
-const reportKey = (placeId, cat, area, spacing) => `report/v9/${cat || 'auto'}/${area || 'auto'}/${spacing || SPACING_M}/${placeId}`;
+const reportKey = (placeId, cat, area, spacing) => `report/v10/${cat || 'auto'}/${area || 'auto'}/${spacing || SPACING_M}/${placeId}`;
 
 // Where reports are kept. Workers KV (binding REPORTS) gives the same answer on every request for 7 days.
 // Without the binding they go to the edge cache, which on *.workers.dev answered only about one request in
@@ -493,7 +508,7 @@ async function saveReport(env, url, keys, report) {
     console.error('[maps-report] could not save report', keys[0], e); // the person still gets the report; only the saved copy is missing
   }
 }
-const catParam = (v) => (CATEGORIES.some((c) => c.id === v) ? v : '');
+const catParam = (v) => (askable(v) ? v : '');
 const areaParam = (v) => (AREAS.some((a) => a.id === v) ? v : '');
 const spacingParam = (v) => (SPACINGS.includes(Number(v)) ? Number(v) : SPACING_M);
 

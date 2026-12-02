@@ -6,3 +6,4 @@ cf-worker-maps-report/.sandbox.sqlite
 cf-worker-maps-report/.sandbox-last.json
 
 node_modules/
+.wrangler/

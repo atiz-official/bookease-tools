@@ -156,7 +156,7 @@ h2{font-size:20px;font-weight:800;line-height:1.3;text-wrap:balance}
 .map .gmap{position:absolute;inset:0}
 .dot{position:absolute;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:800 15px Inter,sans-serif;border:3px solid #fff;box-shadow:0 2px 8px rgba(10,10,10,.28);color:#fff;cursor:pointer;padding:0}
 .dot.small{font-size:12px}
-.dot.good{background:var(--dot-good)} .dot.bad{background:var(--dot-bad)}
+.dot.good{background:var(--dot-good)} .dot.bad{background:var(--dot-bad)} .dot.mid{background:#F59E0B}.dot.c{outline:3px solid var(--blue);outline-offset:1px}
 .dot[aria-pressed=true]{box-shadow:0 0 0 4px var(--ink)}
 .pin{position:absolute;transform:translate(-50%,0);pointer-events:none;line-height:1}
 .pin span{display:block;background:var(--blue);color:#fff;font-size:11px;font-weight:700;padding:4px 8px;border-radius:999px;white-space:nowrap}
@@ -336,6 +336,7 @@ a.web{text-decoration:none;max-width:150px;overflow:hidden;text-overflow:ellipsi
 </div>
 
 <script src="volume.js?v=20261117c"></script>
+<script src="market.js?v=20261202a"></script>
 <script src="shots/shot.js?v=20261124a"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
@@ -559,13 +560,13 @@ function typePicker() {
 }
 
 function fitPickers() {
-  document.querySelectorAll('.vol-label select').forEach((sel) => {
+  document.querySelectorAll('.vol-label select, .mk-sel select').forEach((sel) => {
     const m = document.createElement('span');
     const cs = getComputedStyle(sel);
     m.style.cssText = `position:absolute;visibility:hidden;white-space:nowrap;font:${cs.font};letter-spacing:${cs.letterSpacing}`;
     m.textContent = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : '';
     document.body.appendChild(m);
-    sel.style.width = `${Math.ceil(m.getBoundingClientRect().width) + 24}px`;
+    sel.style.width = `${Math.ceil(m.getBoundingClientRect().width) + (sel.closest('.mk-sel') ? 4 : 24)}px`; // the market picker has no chevron padding
     m.remove();
   });
 }
@@ -587,24 +588,6 @@ function volNote(v) {
     <p>ยังไม่รวม · คนค้นชื่อร้านคุณ</p></div>`;
 }
 
-function headline(k) {
-  // The search volume is the one big thing on the card: label, then the number.
-  const first = R.volume
-    ? `<div class="vol-label"><h1>จำนวนการค้นหา</h1>${typePicker()}${areaPicker(wherePlace(R.volume), wherePrefix(R.volume))}</div><p class="vol"><span class="num">${nearMeShare(R.volume) ? '≈' : ''}${fmt(volTotal(R.volume))}</span><span>ครั้ง/เดือน</span></p>${volNote(R.volume)}`
-    : `<div class="vol-label novol"><h1>ยังไม่มีจำนวนการค้นหา</h1>${typePicker()}${R.area ? areaPicker(esc(R.area.name), 'บริเวณ') : areaPicker('ย่านนี้')}</div>`;
-  const n = k.top3Count, total = k.points.length;
-  // A closed shop drops down the list, so "found / not found" would mislead: say nothing here.
-  // The small "closed" chip sits beside the shop name instead.
-  if (R.shop.openNow === false) return first;
-  const second = n === 0 ? '<span class="bad">แต่ไม่เจอร้านคุณ</span>'
-    : n === total ? '<span class="good">เจอร้านคุณทุกพื้นที่ค้นหา</span>'
-    : `<span class="${n <= 2 ? 'bad' : 'wait'}">เจอร้านคุณ ${n} ใน ${total} พื้นที่ค้นหา</span>`;
-  const others = k.top10.slice(0, 3).filter((id) => id !== R.shop.id).map((id) => R.places[id]).filter((p) => p && p.reviews != null);
-  const minR = others.length ? Math.min(...others.map((p) => p.reviews)) : null;
-  const behind = n === total && minR != null && R.shop.reviews != null && R.shop.reviews < minR
-    ? `<p class="found-but">แต่ร้านอันดับบนมีรีวิว <b>${range(others.map((p) => p.reviews), fmt)}</b> รีวิว ร้านคุณมี <b>${fmt(R.shop.reviews)}</b></p>` : '';
-  return `${first}<p class="found">${second}</p>${behind}`;
-}
 
 function placeRow(id, pos, cls) {
   const p = R.places[id];
@@ -620,20 +603,6 @@ function placeRow(id, pos, cls) {
 
 // Reports from version 9 carry the first ten shops from the hub. The shop is marked where it sits; below ten,
 // a gap row and the shop's own row follow.
-function top10List(k) {
-  const rank = R.area ? k.hubRank : k.centreRank;
-  const rows = k.top10.map((id, i) => (id === R.shop.id
-    ? placeRow(id, i + 1, i < 3 ? 'you ok' : 'you')
-    : placeRow(id, i + 1, `${i < 3 ? 'top3' : ''}${i >= 5 ? ' x-more' : ''}`)));
-  if (!k.top10.includes(R.shop.id)) {
-    const between = rank == null ? null : rank - 1 - k.top10.length;
-    if (between === null) rows.push('<li class="gap-row">…</li>');
-    else if (between > 0) rows.push(`<li class="gap-row">อีก ${between} ร้าน</li>`);
-    rows.push(placeRow(R.shop.id, rankText(rank), 'you'));
-  }
-  const hidden = k.top10.length > 5;
-  return `<ol class="rank-list${hidden ? ' folded' : ''}">${rows.join('')}</ol>${hidden ? `<button class="link more-btn" type="button">ดูทั้งหมด ${k.top10.length} ร้าน</button>` : ''}`;
-}
 
 // The one sales link on the page, right under the shop's own row: only when the shop is open and not in the
 // top three. Opens a chat with LINE @bookease, the message already typed (shop, rank, report link).
@@ -656,25 +625,30 @@ const contactOa = (r) => (isClinic(r) ? '@drease' : '@bookease');
 
 // The push button is a service offer, not a reading of today's rank: it always shows, shop open or closed,
 // top 3 or not (Art 2026-11-19: "don't hide the button. the button is a service").
-function pushLink() {
-  return '<a class="push" id="push" target="_blank" rel="noopener" aria-label="ดันร้านให้สูงขึ้น"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>ดันร้าน</a>';
-}
 // Put the button at the end of the shop's own row (Art 2026-11-17: an icon in that line, variant B).
-function withPush(list, k) {
-  const btn = pushLink(k);
-  // the shop's row is "you", or "you ok" when it is in the top 3
-  return list.replace(/<li class="you( ok)?">([\s\S]*?)<\/li>/, (m, ok, inner) => `<li class="you${ok || ''} has-push">${inner}${btn}</li>`);
-}
 
-function aheadList(k) {
+
+// The market section (radar/market.js, same as Clinic Radar, Art 2026-12-02): the area in "ในย่าน ▾" and the push link.
+function marketArea() {
+  const list = (R.areas || []).filter((a) => Number(a.km) <= 50);
+  const district = R.volume && R.volume.kind === 'district' ? R.volume.area : ((/(?:เขต|อำเภอ)\s*([ก-๙]+)/.exec(R.shop.address || '') || [])[1] || '');
+  const cur = R.area ? R.area.name : district || 'ย่านนี้';
+  if (!list.length) return `<span class="fix">${esc(cur)}</span>`;
+  const chosen = R.area && R.area.auto === false ? R.area.id : '';
+  const opts = [`<option value="${esc(chosen)}" selected>${esc(cur)}</option>`]
+    .concat(chosen ? ['<option value="">ย่านใกล้ร้านที่สุด</option>'] : [])
+    .concat(list.filter((a) => !(R.area && a.id === R.area.id)).map((a) => `<option value="${esc(a.id)}">${esc(a.name)} · ${esc(a.km)} กม.</option>`));
+  return `<select id="area-pick" aria-label="เปลี่ยนย่าน">${opts.join('')}</select>`;
+}
+function pushHref(k) {
+  const url = `${location.origin}${location.pathname}${link(R)}`;
   const rank = R.area ? k.hubRank : k.centreRank;
-  if (rank === 1) return `<ol class="rank-list">${placeRow(R.shop.id, 1, 'you ok')}</ol>`;
-  const rows = k.ahead.map((id, i) => placeRow(id, i + 1, i < 3 ? 'top3' : ''));
-  const between = rank == null ? null : rank - 1 - k.ahead.length;
-  if (between === null) rows.push('<li class="gap-row">…</li>');
-  else if (between > 0) rows.push(`<li class="gap-row">อีก ${between} ร้าน</li>`);
-  rows.push(placeRow(R.shop.id, rankText(rank), rank != null && rank <= 3 ? 'you ok' : 'you'));
-  return `<ol class="rank-list">${rows.join('')}</ol>`;
+  const where = R.area ? ` จาก ${R.area.hub}` : '';
+  const s = R.shop;
+  const msg = `${s.name.startsWith('ร้าน') ? `อยากดัน${s.name}` : `อยากดันร้าน ${s.name}`} ให้สูงขึ้น
+ตอนนี้อันดับ ${rankText(rank)} ค้น "${k.keyword}"${where}
+${url}`;
+  return `https://line.me/R/oaMessage/${contactOa(R)}/?${encodeURIComponent(msg)}`; // คลินิก → @drease on every button (Art 2026-11-28)
 }
 
 function range(vals, f) {
@@ -743,12 +717,6 @@ function volumeCard() {
   </div>`;
 }
 
-function selectedNote(k) {
-  if (SEL == null) return '';
-  const pt = k.points[SEL];
-  const items = pt.top.map((id) => `<li><a href="${esc(mapsLink(id))}" target="_blank" rel="noopener">${R.places[id] ? esc(R.places[id].name) : 'ดูใน Google Maps'}</a>${id === R.shop.id ? ' (ร้านคุณ)' : ''}</li>`).join('');
-  return `<div class="note">3 ร้านแรกตรงจุดนี้<ol class="top3list">${items}</ol></div>`;
-}
 
 // Report number on the PDF: date of the check + a short code from the shop id (same shop + same check = same number).
 function reportNo(r) {
@@ -796,29 +764,9 @@ function paint() {
     <button class="shop-q" id="shop-q" type="button" aria-label="ค้นร้านอื่น แทน ${esc(s.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>${esc(s.name)}</span></button>
     <p class="shop-meta">${meta}<a href="${esc(s.mapsUrl || mapsLink(s.id))}" target="_blank" rel="noopener">ดูใน Google Maps</a><a href="site/?p=${encodeURIComponent(s.id)}" target="_blank" rel="noopener">ตัวอย่างเว็บร้าน</a><a href="offer/?p=${encodeURIComponent(s.id)}${R.category && R.category.id ? `&c=${encodeURIComponent(R.category.id)}` : ''}" target="_blank" rel="noopener">แพ็กเกจที่แนะนำ</a><a href="#" id="pdf">ดาวน์โหลด PDF</a></p>
     <div class="proof" id="gshot" hidden></div>
-    ${headline(k)}
   </section>
 
-  <section class="main">
-    <div class="card">
-      <div class="head-row">
-        <h2>ร้านคุณอยู่อันดับที่เท่าไหร่ ${nearShop()}</h2>
-        ${R.spacings ? `<div class="seg" role="group" aria-label="ระยะรอบร้าน">${R.spacings.map((m) => `<button data-sp="${m}" aria-pressed="${m === R.spacingM}">${kmText(m)}</button>`).join('')}</div>` : ''}
-      </div>
-      <div class="map" id="map"></div>
-      <div class="legend">
-        <em style="--c:var(--dot-good)">ติด 3 อันดับแรก</em>
-        <em style="--c:var(--dot-bad)">หลุด 3 อันดับแรก</em>
-        <a href="${esc(mapsSearch)}" target="_blank" rel="noopener">เปิดใน Google Maps ↗</a>
-      </div>
-      ${selectedNote(k)}
-    </div>
-    <div class="card">
-      ${k.top10
-        ? `<h2>TOP 10 ร้าน${R.area ? `ในพื้นที่${latinGap(R.area.hub)}${esc(R.area.hub)}` : nearShop()}</h2>${withPush(top10List(k), k)}`
-        : `<h2>ค้น "${esc(k.keyword)}" จาก${/^[A-Za-z]/.test(from) ? ' ' : ''}${esc(from)}</h2>${withPush(aheadList(k), k)}`}
-    </div>
-  </section>
+  ${window.RadarMarket.html({ R, kind: 'shop', mapId: 'map', typeSel: typePicker(), areaSel: marketArea(), pushHref: pushHref(k), volNear: nearMeShare(R.volume) })}
 
   ${gapCard(k)}
   ${afterCard()}
@@ -854,19 +802,10 @@ ${url}`)}`;
       $('contact-promo-wrap').hidden = false;
     }
   }
-  const push = $('push');
-  if (push) {
-    const url = `${location.origin}${location.pathname}${link(R)}`;
-    const rank = R.area ? k.hubRank : k.centreRank;
-    const where = R.area ? ` จาก ${R.area.hub}` : '';
-    const msg = `${s.name.startsWith('ร้าน') ? `อยากดัน${s.name}` : `อยากดันร้าน ${s.name}`} ให้สูงขึ้น
-ตอนนี้อันดับ ${rankText(rank)} ค้น "${k.keyword}"${where}
-${url}`;
-    push.href = `https://line.me/R/oaMessage/${contactOa(R)}/?${encodeURIComponent(msg)}`; // คลินิก → @drease on every button (Art 2026-11-28)
-  }
   const pdf = $('pdf');
   if (pdf) pdf.addEventListener('click', savePdf);
   fitPickers();
+  window.RadarMarket.wire();
   drawMap(k);
   drawQr(s.id);
   fitPhones();
@@ -937,8 +876,6 @@ async function loadBuildings(s) {
 $('s-report').addEventListener('click', (ev) => {
   const sp = ev.target.closest('[data-sp]');
   if (sp) { if (+sp.dataset.sp !== R.spacingM) run(R.shop.id, choices().cat, choices().area, +sp.dataset.sp); return; }
-  const dot = ev.target.closest('.dot');
-  if (dot) { SEL = SEL === +dot.dataset.i ? null : +dot.dataset.i; paint(); }
 });
 
 $('s-report').addEventListener('change', (ev) => {
@@ -949,8 +886,7 @@ $('s-report').addEventListener('change', (ev) => {
 /* ── map ────────────────────────────────────────────────────────── */
 let ZOOM = 16;
 function dotHtml(pt, i) {
-  const good = pt.rank != null && pt.rank <= 3;
-  return `<button class="dot ${good ? 'good' : 'bad'}${pt.rank == null ? ' small' : ''}" data-i="${i}" aria-pressed="${SEL === i}" aria-label="จุดที่ ${i + 1} อันดับ ${rankText(pt.rank)}">${rankText(pt.rank)}</button>`;
+  return `<span class="dot ${window.RadarMarket.tier(pt.rank)}${pt.rank == null ? ' small' : ''}${pt.centre ? ' c' : ''}" data-i="${i}" aria-label="จุดที่ ${i + 1} อันดับ ${rankText(pt.rank)}">${rankText(pt.rank)}</span>`;
 }
 // Web Mercator pixel offset from the shop at ZOOM (CSS px, 256 px tiles)
 function offset(p, c) {
