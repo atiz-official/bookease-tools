@@ -257,7 +257,8 @@ ${url}`)}`;
       : `<div class="res"><b>02</b><span class="t">ปุ่มจองบนหน้า Google</span><div class="own"><img src="${own}" alt=""><div class="dash">ปุ่มจองของคุณจะขึ้นตรงนี้</div></div><em><b>กดปุ่มนี้</b> → มาหน้าเว็บร้านคุณ</em></div>`;
     const site = `../site/?p=${encodeURIComponent(pid)}`;
     const menu = near ? `../menu/?b=${encodeURIComponent(near.id)}&shop=${encodeURIComponent(pid)}&view=1` : '';
-    const guest = near ? (near.code ? `https://bookease.co/r/${near.code}` : `../directory/?b=${encodeURIComponent(near.id)}`) : '';
+    // Use the same uncounted directory preview as the shop report.
+    const guest = near ? `../directory/?b=${encodeURIComponent(near.id)}&embed=1` : '';
     const kind = near && near.hotel ? 'โรงแรม' : 'คอนโด';
 
     $('report').innerHTML = `
@@ -290,7 +291,7 @@ ${url}`)}`;
       const f = d.querySelector('iframe'), w = +d.dataset.w; // taller than the window: notices fixed to the bottom stay out of sight
       f.width = w; f.height = d.dataset.h; f.style.transform = `scale(${(d.clientWidth / w).toFixed(4)})`;
     });
-    if (near) { fitMenu($('a4')); openGuest($('guest'), guest, `../directory/?b=${encodeURIComponent(near.id)}`); }
+    if (near) { fitMenu($('a4')); openGuest($('guest'), guest, guest); }
     $('pdf').onclick = () => window.print();
     $('share').onclick = async () => {
       try { if (navigator.share) await navigator.share({ title: document.title, url }); else { await navigator.clipboard.writeText(url); $('share').textContent = 'คัดลอกแล้ว'; } }
