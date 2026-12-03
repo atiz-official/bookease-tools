@@ -311,7 +311,7 @@ ${url}`)}`;
     });
     if (IMG) ready(near);
   }
-  /** The guest page is on another host: make sure it answers before it is framed, else show our own list of the same place. */
+  /** Load the guest preview, keeping the same preview URL when retries fail. */
   async function openGuest(f, url, backup) {
     for (let i = 0; i < 3; i++) {
       try { await fetch(url, { mode: 'no-cors', cache: 'reload' }); f.src = url; f.dataset.ok = '1'; return; }
