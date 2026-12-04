@@ -1074,6 +1074,60 @@ async function clinicPoints(env, url, id) {
 
 // ── handler ─────────────────────────────────────────────────────────
 
+// ── clinic directory claim ──────────────────────────────────────────
+// bookease.co/directory/clinic: "นี่คือคลินิกของฉัน" → one lead in Atiz One (POST /api/leads/capture).
+// The capture secret lives only here (wrangler secret ATIZ_ONE_CAPTURE_SECRET), never in the page.
+// Abuse guard: honeypot field, 5 claims per IP per day (KV), Thai or + phone numbers only.
+const ATIZ_ONE_CAPTURE = 'https://one.atiz.com/api/leads/capture';
+const CLAIM_PER_IP_DAY = 5;
+
+export function normaliseThaiPhone(raw) {
+  const d = String(raw || '').replace(/[^\d+]/g, '');
+  if (/^\+\d{9,15}$/.test(d)) return d;
+  if (/^0\d{8,9}$/.test(d)) return '+66' + d.slice(1);
+  return null;
+}
+
+export async function directoryClaim(env, request, body) {
+  if (String(body.website || '').trim()) return { status: 200, body: { ok: true } }; // honeypot: a bot filled it
+  const clinicName = String(body.clinicName || '').trim().slice(0, 160);
+  const clinicId = String(body.clinicId || '').trim().slice(0, 160);
+  const contactName = String(body.contactName || '').trim().slice(0, 80);
+  const phone = normaliseThaiPhone(body.phone);
+  const role = ['owner', 'manager', 'staff'].includes(body.role) ? body.role : 'owner';
+  if (!clinicName || !clinicId || !phone) return { status: 400, body: { error: 'missing_fields' } };
+  if (!env.ATIZ_ONE_CAPTURE_SECRET) {
+    console.error('[directory/claim] ATIZ_ONE_CAPTURE_SECRET is not set; refusing');
+    return { status: 503, body: { error: 'not_configured' } };
+  }
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+  const dayKey = `claim:ip:${ip}:${new Date().toISOString().slice(0, 10)}`;
+  const used = Number((await env.REPORTS.get(dayKey)) || 0);
+  if (used >= CLAIM_PER_IP_DAY) return { status: 429, body: { error: 'too_many' } };
+  await env.REPORTS.put(dayKey, String(used + 1), { expirationTtl: 2 * 86400 });
+
+  const roleTh = { owner: 'เจ้าของคลินิก', manager: 'ผู้จัดการ', staff: 'พนักงาน' }[role];
+  const area = String(body.area || '').slice(0, 80);
+  const page = String(body.page || '').slice(0, 200);
+  const res = await fetch(ATIZ_ONE_CAPTURE, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-capture-secret': env.ATIZ_ONE_CAPTURE_SECRET },
+    body: JSON.stringify({
+      source: 'website', product: 'Dr.Ease', businessType: 'clinic', channelDetail: 'bookease-directory-claim',
+      customerName: contactName || clinicName, phone,
+      text: `อ้างสิทธิ์คลินิกในไดเรกทอรี bookease: ${clinicName}${area ? ` (${area})` : ''} · ${roleTh} · https://bookease.co${page}`,
+    }),
+  });
+  if (!res.ok) {
+    console.error('[directory/claim] Atiz One answered', res.status, (await res.text()).slice(0, 300));
+    return { status: 502, body: { error: 'lead_not_saved' } };
+  }
+  const saved = await res.json();
+  await env.REPORTS.put(`claim:log:${Date.now()}:${clinicId}`, JSON.stringify({ clinicId, clinicName, area, role, page, lead: saved.leadNumber || saved.lead_number || saved.id || null }),
+    { expirationTtl: 180 * 86400 });
+  return { status: 200, body: { ok: true } };
+}
+
 export { growthCard, growthFlex, growthLadder, lineWeekly, lineSignatureOk };
 
 export default {
@@ -1209,6 +1263,11 @@ export default {
       try { body = await request.json(); } catch { return json({ error: 'invalid_json' }, 400, origin); }
 
       // A view or a tap on call / map / web… (sendBeacon from our pages). Counts tracked shops only.
+      if (url.pathname === '/directory/claim') {
+        const out = await directoryClaim(env, request, body);
+        return json(out.body, out.status, origin);
+      }
+
       if (url.pathname === '/hit') {
         const out = await growthHit(env, body);
         return json(out, out.error ? 400 : 200, origin);
