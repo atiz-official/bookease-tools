@@ -3,6 +3,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
 import {directoryRequests} from './directory-requests.mjs';
 import catalog from './directory-catalog.json' with {type:'json'};
+import worker from './worker.js';
 function setup(){
  const db=new DatabaseSync(':memory:');db.exec(readFileSync(new URL('./directory-requests.sql',import.meta.url),'utf8'));
  const env={DIRECTORY_REQUESTS_ENABLED:'on',GROWTH_DB:{prepare(sql){return{bind(...args){return{async first(){return db.prepare(sql).get(...args)||null;},async all(){return {results:db.prepare(sql).all(...args)};},async run(){return db.prepare(sql).run(...args);}};}};},async batch(statements){db.exec('BEGIN');try{for(const s of statements)await s.run();db.exec('COMMIT');}catch(e){db.exec('ROLLBACK');throw e;}}}};
@@ -49,3 +50,9 @@ const allPublished=(await call('registry')).body.clinics;
 assert.equal(allPublished.length,2);assert.equal(allPublished.filter(c=>c.isNew).length,1);assert.equal(allPublished.find(c=>c.isNew).name,add.clinicName);
 assert.equal((await call('changes',{id:pending.body.id,name:'Bad',address:'123 Main',officialUrl:'javascript:alert(1)'},pending.body.receiptToken)).status,400);
 console.log('PASS: staff proof gate, atomic approval, scoped owner edit, public read-back, approved new listing, repeat approval guard, no applicant contact leakage or cross-branch/booking changes');
+const duplicatePublished=await post(full.env,add);assert.equal(duplicatePublished.status,409);
+const options=await worker.fetch(new Request('https://worker/directory/requests',{method:'OPTIONS',headers:{Origin:'https://bookease.co','Access-Control-Request-Headers':'authorization'}}),{},{});
+assert.equal(options.status,204);assert.match(options.headers.get('Access-Control-Allow-Headers'),/Authorization/);
+const api=await worker.fetch(new Request('https://worker/directory/registry',{headers:{Origin:'https://bookease.co'}}),setup().env,{});assert.equal(api.status,200);
+const forbidden=await worker.fetch(new Request('https://worker/directory/registry',{headers:{Origin:'https://evil.example'}}),setup().env,{});assert.equal(forbidden.status,403);
+console.log('PASS: worker routing without Places key, owner Authorization preflight, forbidden origin, duplicates against newly approved clinics');
