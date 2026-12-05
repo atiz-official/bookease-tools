@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+import {directoryRequests} from './directory-requests.mjs';
+import catalog from './directory-catalog.json' with {type:'json'};
+function setup(){
+ const db=new DatabaseSync(':memory:');db.exec(readFileSync(new URL('./directory-requests.sql',import.meta.url),'utf8'));
+ const env={DIRECTORY_REQUESTS_ENABLED:'on',GROWTH_DB:{prepare(sql){return{bind(...args){return{async first(){return db.prepare(sql).get(...args)||null;},async run(){return db.prepare(sql).run(...args);}};}};}}};
+ return {db,env};
+}
+const clinic=catalog[0];
+const body={kind:'claim',clinicId:clinic.id,contactName:'QA synthetic contact',phone:'+12025550123',role:'owner',consent:true,officialUrl:'https://example.com'};
+const post=(env,b,options)=>directoryRequests(env,new Request('https://bookease.co/directory/requests',{method:'POST',headers:{'content-type':'application/json','CF-Connecting-IP':'192.0.2.1'},body:JSON.stringify(b)}),options);
+const {db,env}=setup();
+const made=await post(env,body);assert.equal(made.status,201);assert.equal(made.body.ownerVerified,false);assert.equal(made.body.published,false);
+const stored=db.prepare('SELECT * FROM directory_requests').get();assert.notEqual(stored.token_hash,made.body.receiptToken);assert.equal(stored.status,'pending_verification');
+const get=(auth,id=made.body.id,options)=>directoryRequests(env,new Request(`https://bookease.co/directory/requests?id=${id}`,{headers:auth?{Authorization:`Bearer ${auth}`}:{}}),options);
+assert.equal((await get()).status,401);assert.equal((await get('f'.repeat(64))).status,404);
+const receipt=await get(made.body.receiptToken);assert.equal(receipt.status,200);assert.ok(!JSON.stringify(receipt.body).includes('12025550123'));assert.ok(!receipt.body.request.token_hash);
+assert.equal((await get(made.body.receiptToken, made.body.id,{now:Date.now()+91*86400000})).status,404);
+assert.equal((await post(env,{...body,consent:false})).status,400);
+assert.equal((await post(env,{...body,clinicId:'made-up-id'})).status,404);
+const add={...body,kind:'new',clinicName:'QA clinic synthetic branch',area:clinic.area,category:'dental',address:'123 synthetic street'};
+const created=await post(env,add);assert.equal(created.status,201);assert.equal(db.prepare('SELECT count(*) n FROM directory_requests').get().n,2);
+const duplicate=await post(env,{...add,clinicName:clinic.name});assert.equal(duplicate.status,409);assert.equal(duplicate.body.candidates[0].id,clinic.id);
+assert.equal((await post(env,add)).status,201);assert.equal((await post(env,add)).status,429);
+assert.equal((await post({},body)).status,503);
+const second=setup();second.env.ATIZ_ONE_CAPTURE_SECRET='test-only-not-a-credential';
+assert.equal((await post(second.env,body,{forward:async()=>new Response('',{status:503})})).status,201);
+assert.equal(second.db.prepare('SELECT lead_status FROM directory_requests').get().lead_status,'retry_required');
+assert.equal((await post(setup().env,{...add,officialUrl:'javascript:alert(1)'})).status,400);
+assert.equal((await post(setup().env,{...add,area:'made-up'})).status,400);
+console.log('PASS: durable claim/new intake, duplicate prevention, scoped status, hashed token, expiry, validation, atomic quota, CRM failure retention; no ownership grant/publication');

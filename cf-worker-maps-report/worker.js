@@ -1,3 +1,4 @@
+import { directoryRequests, cleanupDirectoryRequests } from './directory-requests.mjs';
 /**
  * bookease · Google Maps visibility report · Cloudflare Worker
  * ───────────────────────────────────────────────────────────
@@ -1137,6 +1138,15 @@ export default {
 
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(origin) });
     if (origin && !ALLOWED_ORIGINS.includes(origin)) return json({ error: 'origin_forbidden' }, 403, origin);
+    if (url.pathname === '/directory/requests') {
+      try {
+        const out = await directoryRequests(env, request);
+        return json(out.body, out.status, origin, { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
+      } catch {
+        console.error('[directory/requests] storage unavailable');
+        return json({ error: 'storage_unavailable' }, 503, origin);
+      }
+    }
     if (!env.GOOGLE_PLACES_KEY) return json({ error: 'server_misconfigured' }, 500, origin);
 
     try {
@@ -1515,6 +1525,7 @@ export default {
   },
 
   async scheduled(event, env, ctx) {
+    ctx.waitUntil(cleanupDirectoryRequests(env).catch(() => console.error('[directory] retention sweep failed')));
     if (!env.GOOGLE_PLACES_KEY || !env.REPORTS) { console.error('[growth] tick: missing key or KV'); return; }
     ctx.waitUntil(growthTick(env).catch((e) => console.error('[growth] tick failed', e && e.stack || e)));
   },
