@@ -1138,9 +1138,9 @@ export default {
 
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(origin) });
     if (origin && !ALLOWED_ORIGINS.includes(origin)) return json({ error: 'origin_forbidden' }, 403, origin);
-    if (url.pathname === '/directory/requests') {
+    if (['/directory/requests','/directory/registry','/directory/review','/directory/changes'].includes(url.pathname)) {
       try {
-        const out = await directoryRequests(env, request);
+        const out = await directoryRequests(env, request, { authorize: isCmsAdmin });
         return json(out.body, out.status, origin, { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
       } catch {
         console.error('[directory/requests] storage unavailable');

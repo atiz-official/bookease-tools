@@ -18,15 +18,60 @@ export async function cleanupDirectoryRequests(env,now=Date.now()) {
  console.log('[directory] retention sweep completed',new Date(now).toISOString());
 }
 
-export async function directoryRequests(env,request,{now=Date.now(),forward=fetch}={}) {
+export async function directoryRequests(env,request,{now=Date.now(),forward=fetch,authorize=async()=>false}={}) {
  if(env.DIRECTORY_REQUESTS_ENABLED!=='on'||!env.GROWTH_DB)return result(503,{error:'not_configured'});
  const db=env.GROWTH_DB,url=new URL(request.url);
+ if(url.pathname.endsWith('/registry')&&request.method==='GET'){
+  const rows=await db.prepare('SELECT record_json FROM directory_registry').bind().all();
+  return result(200,{ok:true,clinics:rows.results.map(r=>JSON.parse(r.record_json))});
+ }
+ if(url.pathname.endsWith('/review')&&request.method==='POST'){
+  if(!await authorize(request.headers.get('Authorization')?.replace(/^Bearer /,'')||''))return result(403,{error:'admin_required'});
+  let b;try{b=await request.json();}catch{return result(400,{error:'invalid_json'});}
+  if(!['approve','reject'].includes(b.decision)||!['official_channel_confirmed','drease_authorized_admin'].includes(b.proofMethod)||clean(b.evidenceRef,200).length<8)return result(400,{error:'verification_evidence_required'});
+  const row=await db.prepare('SELECT * FROM directory_requests WHERE id=? AND expires_at>?').bind(clean(b.id),now).first();
+  if(!row)return result(404,{error:'not_found'});
+  if(row.status!=='pending_verification')return result(409,{error:'already_reviewed'});
+  const payload=JSON.parse(row.payload);
+  const clinicId=row.clinic_id||'owner-'+row.id;
+  const writes=[];
+  if(b.decision==='approve'){
+   const known=byId.get(row.clinic_id);
+   const record=known?{id:known.id,name:known.name,nameTh:known.nameTh,category:known.category,areaKey:known.area,ownerVerified:true}
+    :{id:clinicId,name:payload.clinicName,nameTh:null,category:payload.category,areaKey:payload.area,address:payload.address,treatments:[],lat:null,lng:null,ownerVerified:true,isNew:true};
+   // Do not overwrite a previously verified listing during a competing claim.
+   const claimed=await db.prepare('SELECT clinic_id FROM directory_registry WHERE clinic_id=?').bind(clinicId).first();
+   if(claimed)return result(409,{error:'already_claimed'});
+   writes.push(db.prepare('INSERT INTO directory_registry(clinic_id,record_json,updated_at) VALUES(?,?,?)').bind(clinicId,JSON.stringify(record),now));
+  }
+  writes.push(db.prepare('INSERT INTO directory_reviews(request_id,decision,proof_method,evidence_ref,reviewed_at) VALUES(?,?,?,?,?)').bind(row.id,b.decision,b.proofMethod,clean(b.evidenceRef,200),now));
+  writes.push(db.prepare('UPDATE directory_requests SET status=?,clinic_id=? WHERE id=? AND status=?').bind(b.decision==='approve'?'verified':'rejected',clinicId,row.id,'pending_verification'));
+  await db.batch(writes);
+  return result(200,{ok:true,status:b.decision==='approve'?'verified':'rejected'});
+ }
+ if(url.pathname.endsWith('/changes')&&request.method==='POST'){
+  let b;try{b=await request.json();}catch{return result(400,{error:'invalid_json'});}
+  const secret=request.headers.get('Authorization')?.replace(/^Bearer /,'')||'';
+  const row=await db.prepare('SELECT clinic_id FROM directory_requests WHERE id=? AND token_hash=? AND status=? AND expires_at>?').bind(clean(b.id),await hash(secret),'verified',now).first();
+  if(!row)return result(403,{error:'verified_owner_required'});
+  const prior=await db.prepare('SELECT record_json FROM directory_registry WHERE clinic_id=?').bind(row.clinic_id).first();
+  if(!prior)return result(409,{error:'listing_not_ready'});
+  const name=clean(b.name),address=clean(b.address,400),hours=clean(b.hours,240);
+  if(!name||address.length<5)return result(400,{error:'invalid_fields'});
+  let officialUrl='';if(b.officialUrl){try{const u=new URL(b.officialUrl);if(u.protocol!=='https:'||u.username||u.password)throw Error();officialUrl=u.href.slice(0,500);}catch{return result(400,{error:'invalid_url'});}}
+  const record={...JSON.parse(prior.record_json),name,nameTh:null,address,hours,officialUrl};
+  // No ownership, branch, tenant or booking-link changes accepted from this form.
+  await db.prepare('UPDATE directory_registry SET record_json=?,updated_at=? WHERE clinic_id=?').bind(JSON.stringify(record),now,row.clinic_id).run();
+  return result(200,{ok:true,clinic:record});
+ }
  if(request.method==='GET') {
   const id=url.searchParams.get('id')||'';
   const auth=request.headers.get('Authorization')||'';
   if(!/^Bearer [a-f0-9]{64}$/.test(auth))return result(401,{error:'unauthorized'});
   const row=await db.prepare('SELECT id,kind,clinic_id,status,created_at,expires_at,lead_status FROM directory_requests WHERE id=? AND token_hash=? AND expires_at>?').bind(id,await hash(auth.slice(7)),now).first();
-  return row?result(200,{ok:true,request:row}):result(404,{error:'not_found'});
+  if(!row)return result(404,{error:'not_found'});
+  const listing=row.status==='verified'?await db.prepare('SELECT record_json FROM directory_registry WHERE clinic_id=?').bind(row.clinic_id).first():null;
+  return result(200,{ok:true,request:row,ownerVerified:row.status==='verified',listing:listing?JSON.parse(listing.record_json):null});
  }
  if(request.method!=='POST')return result(405,{error:'method_not_allowed'});
  if(Number(request.headers.get('content-length')||0)>8192)return result(413,{error:'too_large'});

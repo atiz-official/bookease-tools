@@ -5,7 +5,7 @@ import {directoryRequests} from './directory-requests.mjs';
 import catalog from './directory-catalog.json' with {type:'json'};
 function setup(){
  const db=new DatabaseSync(':memory:');db.exec(readFileSync(new URL('./directory-requests.sql',import.meta.url),'utf8'));
- const env={DIRECTORY_REQUESTS_ENABLED:'on',GROWTH_DB:{prepare(sql){return{bind(...args){return{async first(){return db.prepare(sql).get(...args)||null;},async run(){return db.prepare(sql).run(...args);}};}};}}};
+ const env={DIRECTORY_REQUESTS_ENABLED:'on',GROWTH_DB:{prepare(sql){return{bind(...args){return{async first(){return db.prepare(sql).get(...args)||null;},async all(){return {results:db.prepare(sql).all(...args)};},async run(){return db.prepare(sql).run(...args);}};}};},async batch(statements){db.exec('BEGIN');try{for(const s of statements)await s.run();db.exec('COMMIT');}catch(e){db.exec('ROLLBACK');throw e;}}}};
  return {db,env};
 }
 const clinic=catalog[0];
@@ -31,3 +31,21 @@ assert.equal(second.db.prepare('SELECT lead_status FROM directory_requests').get
 assert.equal((await post(setup().env,{...add,officialUrl:'javascript:alert(1)'})).status,400);
 assert.equal((await post(setup().env,{...add,area:'made-up'})).status,400);
 console.log('PASS: durable claim/new intake, duplicate prevention, scoped status, hashed token, expiry, validation, atomic quota, CRM failure retention; no ownership grant/publication');
+
+// The complete verification -> owner edit -> public read path uses the SAME handler and real SQL.
+const full=setup();const pending=await post(full.env,body);const savedNew=await post(full.env,add);
+const call=(path,b,auth='',options={})=>directoryRequests(full.env,new Request('https://bookease.co/directory/'+path,{method:b?'POST':'GET',headers:{'content-type':'application/json',...(auth?{Authorization:'Bearer '+auth}:{})},...(b?{body:JSON.stringify(b)}:{})}),options);
+const review={id:pending.body.id,decision:'approve',proofMethod:'official_channel_confirmed',evidenceRef:'synthetic-proof-only'};
+assert.equal((await call('review',review)).status,403);
+assert.equal((await call('review',{...review,evidenceRef:''},'cms-session',{authorize:async()=>true})).status,400);
+assert.equal((await call('changes',{id:pending.body.id,name:'QA edited name',address:'123 Synthetic street'},pending.body.receiptToken)).status,403);
+assert.equal((await call('review',review,'cms-session',{authorize:async()=>true})).status,200);
+const edited=await call('changes',{id:pending.body.id,name:'QA edited name',address:'123 Synthetic street',hours:'Mon 10:00–18:00',officialUrl:'https://example.com',bookingHref:'https://evil.example',clinicId:'another-branch'},pending.body.receiptToken);
+assert.equal(edited.status,200);assert.equal(edited.body.clinic.id,clinic.id);assert.ok(!edited.body.clinic.bookingHref);
+const publicRead=await call('registry');assert.equal(publicRead.body.clinics[0].name,'QA edited name');assert.equal(publicRead.body.clinics[0].ownerVerified,true);assert.ok(!JSON.stringify(publicRead.body).includes('12025550123'));
+assert.equal((await call('review',review,'cms-session',{authorize:async()=>true})).status,409);
+assert.equal((await call('review',{...review,id:savedNew.body.id},'cms-session',{authorize:async()=>true})).status,200);
+const allPublished=(await call('registry')).body.clinics;
+assert.equal(allPublished.length,2);assert.equal(allPublished.filter(c=>c.isNew).length,1);assert.equal(allPublished.find(c=>c.isNew).name,add.clinicName);
+assert.equal((await call('changes',{id:pending.body.id,name:'Bad',address:'123 Main',officialUrl:'javascript:alert(1)'},pending.body.receiptToken)).status,400);
+console.log('PASS: staff proof gate, atomic approval, scoped owner edit, public read-back, approved new listing, repeat approval guard, no applicant contact leakage or cross-branch/booking changes');
