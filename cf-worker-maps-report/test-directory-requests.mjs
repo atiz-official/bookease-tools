@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+import {directoryRequests} from './directory-requests.mjs';
+import catalog from './directory-catalog.json' with {type:'json'};
+import worker from './worker.js';
+function setup(){
+ const db=new DatabaseSync(':memory:');db.exec(readFileSync(new URL('./directory-requests.sql',import.meta.url),'utf8'));
+ const env={DIRECTORY_REQUESTS_ENABLED:'on',GROWTH_DB:{prepare(sql){return{bind(...args){return{async first(){return db.prepare(sql).get(...args)||null;},async all(){return {results:db.prepare(sql).all(...args)};},async run(){return db.prepare(sql).run(...args);}};}};},async batch(statements){db.exec('BEGIN');try{for(const s of statements)await s.run();db.exec('COMMIT');}catch(e){db.exec('ROLLBACK');throw e;}}}};
+ return {db,env};
+}
+const clinic=catalog[0];
+const body={kind:'claim',clinicId:clinic.id,contactName:'QA synthetic contact',phone:'+12025550123',role:'owner',consent:true,officialUrl:'https://example.com'};
+const post=(env,b,options)=>directoryRequests(env,new Request('https://bookease.co/directory/requests',{method:'POST',headers:{'content-type':'application/json','CF-Connecting-IP':'192.0.2.1'},body:JSON.stringify(b)}),options);
+const {db,env}=setup();
+const made=await post(env,body);assert.equal(made.status,201);assert.equal(made.body.ownerVerified,false);assert.equal(made.body.published,false);
+const stored=db.prepare('SELECT * FROM directory_requests').get();assert.notEqual(stored.token_hash,made.body.receiptToken);assert.equal(stored.status,'pending_verification');
+const get=(auth,id=made.body.id,options)=>directoryRequests(env,new Request(`https://bookease.co/directory/requests?id=${id}`,{headers:auth?{Authorization:`Bearer ${auth}`}:{}}),options);
+assert.equal((await get()).status,401);assert.equal((await get('f'.repeat(64))).status,404);
+const receipt=await get(made.body.receiptToken);assert.equal(receipt.status,200);assert.ok(!JSON.stringify(receipt.body).includes('12025550123'));assert.ok(!receipt.body.request.token_hash);
+assert.equal((await get(made.body.receiptToken, made.body.id,{now:Date.now()+91*86400000})).status,404);
+assert.equal((await post(env,{...body,consent:false})).status,400);
+assert.equal((await post(env,{...body,clinicId:'made-up-id'})).status,404);
+const add={...body,kind:'new',clinicName:'QA clinic synthetic branch',area:clinic.area,category:'dental',address:'123 synthetic street'};
+const created=await post(env,add);assert.equal(created.status,201);assert.equal(db.prepare('SELECT count(*) n FROM directory_requests').get().n,2);
+const duplicate=await post(env,{...add,clinicName:clinic.name});assert.equal(duplicate.status,409);assert.equal(duplicate.body.candidates[0].id,clinic.id);
+assert.equal((await post(env,add)).status,201);assert.equal((await post(env,add)).status,429);
+assert.equal((await post({},body)).status,503);
+const second=setup();second.env.ATIZ_ONE_CAPTURE_SECRET='test-only-not-a-credential';
+assert.equal((await post(second.env,body,{forward:async()=>new Response('',{status:503})})).status,201);
+assert.equal(second.db.prepare('SELECT lead_status FROM directory_requests').get().lead_status,'retry_required');
+assert.equal((await post(setup().env,{...add,officialUrl:'javascript:alert(1)'})).status,400);
+assert.equal((await post(setup().env,{...add,area:'made-up'})).status,400);
+console.log('PASS: durable claim/new intake, duplicate prevention, scoped status, hashed token, expiry, validation, atomic quota, CRM failure retention; no ownership grant/publication');
+
+// The complete verification -> owner edit -> public read path uses the SAME handler and real SQL.
+const full=setup();const pending=await post(full.env,body);const savedNew=await post(full.env,add);
+const call=(path,b,auth='',options={})=>directoryRequests(full.env,new Request('https://bookease.co/directory/'+path,{method:b?'POST':'GET',headers:{'content-type':'application/json',...(auth?{Authorization:'Bearer '+auth}:{})},...(b?{body:JSON.stringify(b)}:{})}),options);
+const review={id:pending.body.id,decision:'approve',proofMethod:'official_channel_confirmed',evidenceRef:'synthetic-proof-only'};
+assert.equal((await call('review',review)).status,403);
+assert.equal((await call('review',{...review,evidenceRef:''},'cms-session',{authorize:async()=>true})).status,400);
+assert.equal((await call('changes',{id:pending.body.id,name:'QA edited name',address:'123 Synthetic street'},pending.body.receiptToken)).status,403);
+assert.equal((await call('review',review,'cms-session',{authorize:async()=>true})).status,200);
+const edited=await call('changes',{id:pending.body.id,name:'QA edited name',address:'123 Synthetic street',hours:'Mon 10:00–18:00',officialUrl:'https://example.com',bookingHref:'https://evil.example',clinicId:'another-branch'},pending.body.receiptToken);
+assert.equal(edited.status,200);assert.equal(edited.body.clinic.id,clinic.id);assert.ok(!edited.body.clinic.bookingHref);
+const publicRead=await call('registry');assert.equal(publicRead.body.clinics[0].name,'QA edited name');assert.equal(publicRead.body.clinics[0].ownerVerified,true);assert.ok(!JSON.stringify(publicRead.body).includes('12025550123'));
+assert.equal((await call('review',review,'cms-session',{authorize:async()=>true})).status,409);
+assert.equal((await call('review',{...review,id:savedNew.body.id},'cms-session',{authorize:async()=>true})).status,200);
+const allPublished=(await call('registry')).body.clinics;
+assert.equal(allPublished.length,2);assert.equal(allPublished.filter(c=>c.isNew).length,1);assert.equal(allPublished.find(c=>c.isNew).name,add.clinicName);
+assert.equal((await call('changes',{id:pending.body.id,name:'Bad',address:'123 Main',officialUrl:'javascript:alert(1)'},pending.body.receiptToken)).status,400);
+console.log('PASS: staff proof gate, atomic approval, scoped owner edit, public read-back, approved new listing, repeat approval guard, no applicant contact leakage or cross-branch/booking changes');
+const duplicatePublished=await post(full.env,add);assert.equal(duplicatePublished.status,409);
+const options=await worker.fetch(new Request('https://worker/directory/requests',{method:'OPTIONS',headers:{Origin:'https://bookease.co','Access-Control-Request-Headers':'authorization'}}),{},{});
+assert.equal(options.status,204);assert.match(options.headers.get('Access-Control-Allow-Headers'),/Authorization/);
+const api=await worker.fetch(new Request('https://worker/directory/registry',{headers:{Origin:'https://bookease.co'}}),setup().env,{});assert.equal(api.status,200);
+const forbidden=await worker.fetch(new Request('https://worker/directory/registry',{headers:{Origin:'https://evil.example'}}),setup().env,{});assert.equal(forbidden.status,403);
+console.log('PASS: worker routing without Places key, owner Authorization preflight, forbidden origin, duplicates against newly approved clinics');
