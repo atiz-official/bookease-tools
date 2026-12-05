@@ -39,6 +39,7 @@ export async function directoryRequests(env,request,{now=Date.now(),forward=fetc
    const known=byId.get(row.clinic_id);
    const record=known?{id:known.id,name:known.name,nameTh:known.nameTh,category:known.category,areaKey:known.area,ownerVerified:true}
     :{id:clinicId,name:payload.clinicName,nameTh:null,category:payload.category,areaKey:payload.area,address:payload.address,treatments:[],lat:null,lng:null,ownerVerified:true,isNew:true};
+   record._identityKey=record.areaKey+'|'+norm(record.name);
    // Do not overwrite a previously verified listing during a competing claim.
    const claimed=await db.prepare('SELECT clinic_id FROM directory_registry WHERE clinic_id=?').bind(clinicId).first();
    if(claimed)return result(409,{error:'already_claimed'});
@@ -46,7 +47,7 @@ export async function directoryRequests(env,request,{now=Date.now(),forward=fetc
   }
   writes.push(db.prepare('INSERT INTO directory_reviews(request_id,decision,proof_method,evidence_ref,reviewed_at) VALUES(?,?,?,?,?)').bind(row.id,b.decision,b.proofMethod,clean(b.evidenceRef,200),now));
   writes.push(db.prepare('UPDATE directory_requests SET status=?,clinic_id=? WHERE id=? AND status=?').bind(b.decision==='approve'?'verified':'rejected',clinicId,row.id,'pending_verification'));
-  await db.batch(writes);
+  try{await db.batch(writes);}catch(e){if(/UNIQUE constraint failed/.test(String(e)))return result(409,{error:'identity_conflict'});throw e;}
   return result(200,{ok:true,status:b.decision==='approve'?'verified':'rejected'});
  }
  if(url.pathname.endsWith('/changes')&&request.method==='POST'){
@@ -60,6 +61,7 @@ export async function directoryRequests(env,request,{now=Date.now(),forward=fetc
   if(!name||address.length<5)return result(400,{error:'invalid_fields'});
   let officialUrl='';if(b.officialUrl){try{const u=new URL(b.officialUrl);if(u.protocol!=='https:'||u.username||u.password)throw Error();officialUrl=u.href.slice(0,500);}catch{return result(400,{error:'invalid_url'});}}
   const record={...JSON.parse(prior.record_json),name,nameTh:null,address,hours,officialUrl};
+  record._identityKey=record.areaKey+'|'+norm(name);
   // No ownership, branch, tenant or booking-link changes accepted from this form.
   await db.prepare('UPDATE directory_registry SET record_json=?,updated_at=? WHERE clinic_id=?').bind(JSON.stringify(record),now,row.clinic_id).run();
   return result(200,{ok:true,clinic:record});
@@ -93,7 +95,9 @@ export async function directoryRequests(env,request,{now=Date.now(),forward=fetc
  }else{
   const clinicName=clean(b.clinicName),area=clean(b.area),category=clean(b.category),address=clean(b.address,400);
   if(!clinicName||!areas.has(area)||!types.has(category)||address.length<5)return result(400,{error:'invalid_clinic'});
-  const duplicates=catalog.filter(c=>c.area===area&&[c.name,c.nameTh].some(n=>n&&norm(n)===norm(clinicName))).slice(0,5);
+  const published=await db.prepare('SELECT record_json FROM directory_registry').bind().all();
+  const additional=published.results.map(r=>{const c=JSON.parse(r.record_json);return{id:c.id,name:c.name,nameTh:c.nameTh,area:c.areaKey};});
+  const duplicates=[...new Map([...catalog,...additional].filter(c=>c.area===area&&[c.name,c.nameTh].some(n=>n&&norm(n)===norm(clinicName))).map(c=>[c.id,c])).values()].slice(0,5);
   if(duplicates.length)return result(409,{error:'existing_clinic',candidates:duplicates});
   detail={clinicName,area,category,address};
  }
