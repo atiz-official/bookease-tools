@@ -1033,7 +1033,9 @@ async function clinicView(env, id) {
   const out = { id: j.id, status: j.status, term: j.term, createdAt: j.created_at, base: JSON.parse(j.base || '{}') };
   if (j.status === 'ready') out.result = JSON.parse(j.result);
   if (j.status === 'queued' || j.status === 'running') {
-    const a = await db.prepare("SELECT COUNT(*) n FROM clinic_job WHERE status IN ('queued','running') AND created_at < ?").bind(j.created_at).first();
+    // A 'running' job not touched for 10 minutes is dead (the shooter releases it); do not count it as ahead.
+    const a = await db.prepare("SELECT COUNT(*) n FROM clinic_job WHERE (status = 'queued' OR (status = 'running' AND updated_at > ?)) AND created_at < ?")
+      .bind(Date.now() - 10 * 60_000, j.created_at).first();
     out.ahead = a ? a.n : 0;
   }
   return out;

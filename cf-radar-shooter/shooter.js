@@ -15,6 +15,7 @@ const SHOT_FAIL_TTL_S = 24 * 3600;  // a shop that really could not be shot is n
 const RUN_MS = 50_000;              // one cron run watches the queue this long
 const POLL_MS = 3_000;
 const LEASE_MS = 58_000;
+const STUCK_MS = 10 * 60_000;       // a clinic job 'running' longer than this died with its run (Art saw "รออีก 1 คลินิก" for days)
 
 const bkkDay = (t = Date.now()) => new Date(t + 7 * 3600e3).toISOString().slice(0, 10);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -60,6 +61,15 @@ async function failShot(env, id, why) {
 /** Errors that are about the cloud browser (quota, rate, connection), not about the shop: keep the job queued. */
 const browserTrouble = (e) => /429|rate limit|browser time|quota|Unable to create new browser|Target page, context or browser has been closed|websocket|ECONNRESET/i.test(String(e && e.message || e));
 
+/** Jobs left 'running' by a run that died: try once more if fresh, else mark failed. Without this every new report shows "รออีก 1 คลินิก". */
+async function releaseStuck(db) {
+  const now = Date.now();
+  const r = await db.prepare(`UPDATE clinic_job SET status = CASE WHEN tries >= 2 OR created_at < ? THEN 'failed' ELSE 'queued' END,
+      error = 'stuck in running', updated_at = ? WHERE status = 'running' AND updated_at < ?`).bind(now - 24 * 3600_000, now, now - STUCK_MS).run();
+  const n = r && r.meta ? r.meta.changes : 0;
+  if (n) console.error('[shooter] released stuck clinic jobs', n);
+}
+
 async function nextWork(db) {
   const shop = await db.prepare('SELECT place_id FROM shot_queue ORDER BY queued_at LIMIT 1').first();
   if (shop) return { kind: 'shop', id: shop.place_id };
@@ -73,6 +83,7 @@ async function run(env, why) {
   await ensureSchema(db);
   const owner = crypto.randomUUID();
   if (!(await takeLease(db, owner))) return { skipped: 'another run holds the lease' };
+  try { await releaseStuck(db); } catch (e) { console.error('[shooter] releaseStuck', e); }
   const end = Date.now() + RUN_MS;
   let browser = null, done = 0;
   try {
