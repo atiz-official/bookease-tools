@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <link rel="icon" href="../favicon.ico">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="description" content="SEARA beauty บ่อวิน เตรียมเปิดเร็ว ๆ นี้ ดูบริการ รูปหน้าร้าน แผนที่ และเบอร์โทรสอบถามวันเปิดร้าน">
+  <meta property="og:title" content="SEARA beauty บ่อวิน · เตรียมเปิดเร็ว ๆ นี้">
+  <meta property="og:description" content="ตัดผม ทำผม ทำเล็บ สปา และนวด ดูแผนที่และโทรสอบถามวันเปิดร้านได้ที่นี่">
+  <meta property="og:image" content="https://make.bookease.co/seara/front.png">
+  <meta property="og:url" content="https://make.bookease.co/seara/">
+  <meta property="og:type" content="website">
+  <title>SEARA beauty บ่อวิน · เตรียมเปิดเร็ว ๆ นี้ | BookEase</title>
+  <style>
+    @font-face{font-family:Anuphan;src:url(Anuphan-wght.ttf);font-weight:100 900;font-display:swap}
+    *{box-sizing:border-box}
+    body{margin:0;background:#faf8f5;color:#201e1b;font:1rem/1.6 Anuphan,system-ui,sans-serif}
+    main{max-width:760px;margin:auto;padding:0 16px 38px}
+    header,footer,.row,.actions,.action,.status,.count,dialog header{display:flex;align-items:center}
+    header,.row{justify-content:space-between;gap:10px}
+    header{padding:17px 0}
+    header img{width:106px}
+    button,a{font:inherit;color:inherit;cursor:pointer}
+    a{text-decoration:none}
+    button{background:none;border:0;padding:0}
+    :focus-visible{outline:3px solid #2767dc;outline-offset:4px}
+    svg{flex:none;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
+    h1,h2,p{margin:0}
+    .status{gap:7px;color:#81510e;background:#fff3d9;border:1px solid #efdbac;border-radius:30px;padding:5px 13px;font-weight:650;font-size:.91rem}
+    .status svg{width:17px;height:17px}
+    .hero{isolation:isolate;position:relative;overflow:hidden;border-radius:22px;background:#222;color:white;aspect-ratio:1.65;display:flex;align-items:end;padding:26px}
+    .hero img,.hero:after,.hero button{position:absolute;inset:0;width:100%;height:100%}
+    .hero img{object-fit:cover;object-position:50% 43%;z-index:-2}
+    .hero:after{content:"";background:linear-gradient(transparent 38%,rgba(12,11,10,.09) 49%,rgba(12,11,10,.82));z-index:-1}
+    .hero button:focus-visible{outline-offset:-5px}
+    h1{font-size:clamp(1.9rem,5vw,2.55rem);font-weight:700;line-height:1.2;letter-spacing:-.03em}
+    .hero p{margin-top:5px;font-size:1.06rem}
+    .count{position:absolute;right:18px;bottom:22px;gap:6px;background:#16141199;padding:5px 11px;border-radius:22px;font-size:.88rem}
+    .count svg{width:17px}
+    .actions{gap:12px;margin:20px 0 26px}
+    .action{justify-content:center;gap:9px;flex:1;background:#e7edff;color:#214dc8;font-weight:650;border-radius:32px;padding:14px 8px}
+    .action:first-child{background:#2d55eb;color:white}
+    .action:hover,.photos button:hover{filter:brightness(.93)}
+    section{margin:26px 0}
+    h2{font-size:1.32rem;line-height:1.4;margin-bottom:12px}
+    .services{display:flex;flex-wrap:wrap;gap:8px}
+    .services span{background:white;border:1px solid #e6dfd6;padding:6px 17px;border-radius:24px}
+    .panel{padding:19px 21px;background:white;border:1px solid #e8e2db;border-radius:18px}
+    .panel h2{margin:0;font-size:1.14rem}
+    .panel strong{white-space:nowrap;font-size:1.07rem}
+    .panel p,.location p{color:#675f55;margin-top:5px}
+    .photos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .photos img{width:100%;display:block;border-radius:14px;aspect-ratio:1/1.09;object-fit:cover;object-position:50% 62%}
+    .location a{color:#234fc9;font-weight:600;text-decoration:underline;text-underline-offset:4px}
+    .location h2{margin:0}
+    iframe{border:0;width:100%;aspect-ratio:2.1;min-height:235px;border-radius:15px;margin-top:15px;background:#ebeae6;display:block}
+    footer{justify-content:center;gap:8px;color:#625d57;font-size:.9rem}
+    footer img{width:89px}
+    dialog{width:min(390px,92vw);border:0;border-radius:20px;padding:10px 22px 22px;color:inherit}
+    dialog::backdrop{background:rgba(12,13,18,.72)}
+    dialog h2{margin:0}
+    dialog a{display:flex;align-items:center;gap:10px;font-size:1.22rem;padding:15px 0;border-top:1px solid #e4e1dd;color:#234fc9}
+    .close{width:40px;height:40px;border-radius:50%;background:#f2f2f2;font:26px/1 system-ui;color:#222}
+    #viewer{background:transparent;padding:0;width:fit-content;max-width:94vw;max-height:95dvh;border-radius:12px}
+    #viewer img{display:block;max-width:94vw;max-height:84dvh;margin:auto;border-radius:12px}
+    #viewer .close{position:absolute;right:10px;top:10px}
+    #viewer .row{color:white;padding:10px 4px}
+    #viewer .row button{font-weight:600;padding:6px 10px}
+    @media(max-width:550px){
+      header img{width:92px}
+      .hero{aspect-ratio:1.07;margin:0 -16px;border-radius:0;padding:18px 16px}
+      .hero img{object-position:50% 48%}
+      .hero p{font-size:1rem}
+      .count{bottom:18px;right:13px}
+      .actions{gap:9px;margin:16px 0 22px}
+      .action{padding:12px 4px;gap:6px}
+      section{margin:22px 0}
+      .panel{padding:15px}
+      .panel .row{flex-wrap:wrap;gap:4px 10px}
+      .services span{padding:5px 12px}
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <img src="../brand/bookease-logo.svg" alt="BookEase">
+      <span class="status"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>เตรียมเปิดเร็ว ๆ นี้</span>
+    </header>
+    <div class="hero">
+      <img src="front.png" alt="ป้ายและหน้าร้าน SEARA beauty บ่อวิน">
+      <div><h1>SEARA beauty</h1><p>ร้านเสริมสวย · บ่อวิน ชลบุรี</p></div>
+      <button type="button" data-photo="0" aria-label="ดูรูปหน้าร้านทั้งสองรูป">
+        <span class="count"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="9" r="1.5"/><path d="m4 18 5-5 3 3 4-5 5 6"/></svg>2 รูป</span>
+      </button>
+    </div>
+    <div class="actions">
+      <button class="action" id="contact" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3H4a2 2 0 0 0-2 2c1 9 8 16 17 17a2 2 0 0 0 2-2v-3q0-1-1-1.5l-4-1.2q-1-.3-1.8.5L13 16a16 16 0 0 1-5-5l1.3-1.4q.8-.8.4-1.8L8 4q-.4-1-2-1Z"/></svg>โทรสอบถาม</button>
+      <a class="action" href="https://maps.app.goo.gl/673FJ96JUea9kqQU6" target="_blank" rel="noopener"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></svg>ดูแผนที่</a>
+    </div>
+    <section>
+      <h2>บริการของร้าน</h2>
+      <div class="services"><span>ตัดผม</span><span>ทำผม</span><span>ทำเล็บ</span><span>สปา</span><span>นวด</span></div>
+    </section>
+    <section class="panel">
+      <div class="row"><h2>เวลาทำการหลังเปิดร้าน</h2><strong>ทุกวัน 09:00–20:00 น.</strong></div>
+      <p>ขณะนี้ยังไม่เปิดรับจองคิว สอบถามวันเปิดร้านได้ทางโทรศัพท์</p>
+    </section>
+    <section>
+      <h2>บรรยากาศหน้าร้าน</h2>
+      <div class="photos">
+        <button data-photo="0"><img src="front.png" alt="หน้าร้านพร้อมป้ายเวลาเปิดและเบอร์โทร"></button>
+        <button data-photo="1"><img src="entrance.png" alt="ทางเข้าร้านและป้ายบริการ SEARA beauty"></button>
+      </div>
+    </section>
+    <section class="location">
+      <div class="row"><h2>ที่ตั้งร้าน</h2><a href="https://maps.app.goo.gl/673FJ96JUea9kqQU6" target="_blank" rel="noopener">เปิดใน Google Maps</a></div>
+      <p>บ่อวิน อ.ศรีราชา จ.ชลบุรี</p>
+      <iframe loading="lazy" title="แผนที่หน้าร้าน SEARA beauty" src="https://maps.google.com/maps?q=13.0123554,101.0883607&amp;z=17&amp;hl=th&amp;output=embed"></iframe>
+    </section>
+    <footer>หน้าร้านบน <img src="../brand/bookease-logo.svg" alt="BookEase"></footer>
+  </main>
+  <dialog id="numbers" aria-labelledby="call-title">
+    <header><h2 id="call-title">โทรหา SEARA beauty</h2><button class="close" aria-label="ปิด">×</button></header>
+    <a href="tel:0973263567">097-326-3567</a>
+    <a href="tel:0817740948">081-774-0948</a>
+  </dialog>
+  <dialog id="viewer" aria-label="ภาพหน้าร้าน">
+    <button class="close" aria-label="ปิดรูป">×</button>
+    <img alt="">
+    <div class="row"><button id="previous">ก่อนหน้า</button><span aria-live="polite"></span><button id="next">ถัดไป</button></div>
+  </dialog>
+  <script>
+    const viewer = document.querySelector('#viewer');
+    const photos = document.querySelectorAll('.photos img');
+    const fullPhoto = viewer.querySelector('img');
+    let current = 0;
+    function showPhoto(index) {
+      current = (index + photos.length) % photos.length;
+      fullPhoto.src = photos[current].src;
+      fullPhoto.alt = photos[current].alt;
+      viewer.querySelector('span').textContent = (current + 1) + ' / ' + photos.length;
+      if (!viewer.open) viewer.showModal();
+    }
+    document.querySelectorAll('[data-photo]').forEach(button => {
+      button.onclick = () => showPhoto(Number(button.dataset.photo));
+    });
+    document.querySelector('#previous').onclick = () => showPhoto(current - 1);
+    document.querySelector('#next').onclick = () => showPhoto(current + 1);
+    viewer.onkeydown = event => {
+      if (event.key === 'ArrowLeft') showPhoto(current - 1);
+      if (event.key === 'ArrowRight') showPhoto(current + 1);
+    };
+    document.querySelector('#contact').onclick = () => document.querySelector('#numbers').showModal();
+    document.querySelectorAll('dialog').forEach(dialog => {
+      dialog.querySelector('.close').onclick = () => dialog.close();
+      dialog.onclick = event => {
+        if (event.target === dialog) dialog.close();
+      };
+    });
+  </script>
+</body>
+</html>
