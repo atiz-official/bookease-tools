@@ -64,6 +64,9 @@ h2{font:800 27px/1.4 Sarabun}h2 u{text-decoration-color:var(--blue);text-underli
 .last{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}.last.one{grid-template-columns:1fr}.last .card{margin:0}
 .near{display:grid;grid-template-columns:300px 1fr;gap:26px;margin-top:14px}.a4{position:relative;overflow:hidden;width:300px;height:424px;border:1px solid var(--line);border-radius:6px;box-shadow:0 10px 24px rgba(0,0,0,.08)}
 .dark{background:var(--ink);color:#fff}.dark .h{font-size:24px}.two{margin:10px 0 16px}.two div{display:grid;grid-template-columns:42px 1fr;gap:2px 12px;padding:14px 0;border-top:1px solid #2A2A2A}.two div:first-child{border-top:0}.two b{font:800 22px Inter;color:#A78BFA}.two span{font:700 18px Sarabun}.two em{grid-column:2;font:500 14px Sarabun;color:#A3A3A3;font-style:normal}
+.aeo .q{display:grid;grid-template-columns:1fr 124px 124px;margin-top:16px;border:1px solid var(--line);border-radius:14px;overflow:hidden}.aeo .q div{padding:11px 14px;border-top:1px solid #EEF0F4;font-size:15px;display:flex;align-items:center}.aeo .q .hd{border-top:0;background:#F8F9FB;font:700 13px Sarabun;color:var(--ink3)}.aeo .q .c{justify-content:center;text-align:center;flex-direction:column;line-height:1.25}.aeo .q .qt{font-weight:600}.aeo .q .c b{font:800 18px Inter}.aeo .q .c b.y{color:#0B8A4A}.aeo .q .c b.n{color:#C2410C}.aeo .q .c span{font-size:12px;color:var(--ink3)}
+.aeo .sh{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px;align-items:start}.aeo .sh figure{margin:0}.aeo .sh img{width:100%;display:block;border-radius:12px;border:1px solid var(--line)}.aeo .sh figcaption{font-size:13px;color:var(--ink3);margin-top:6px}.aeo .do{margin-top:14px;background:#F2F0FF;border-radius:14px;padding:12px 16px;font-size:15px}.aeo .do b{color:#5B47E0}
+.last.ai{grid-template-columns:1.55fr 1fr;align-items:stretch}.last.ai .dark{display:flex;flex-direction:column}.last.ai .cta{margin-top:auto}
 .cta{display:flex;gap:12px}.cta a{flex:1;text-align:center;border-radius:99px;padding:13px 0;font:800 17px Sarabun;text-decoration:none}.ln{background:#06C755;color:#fff}.tel{background:#fff;color:var(--ink)}
 .foot{text-align:center;color:var(--ink3);font-size:13.5px;margin-top:22px}
 .wait{text-align:center;padding:120px 20px;font-size:26px}.wait b{display:block;font-size:34px}.spin{width:60px;height:60px;border-radius:50%;border:6px solid #DCE3FB;border-top-color:var(--blue);margin:0 auto 24px;animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.spin{animation:none}}
@@ -201,6 +204,26 @@ h2{font:800 27px/1.4 Sarabun}h2 u{text-decoration-color:var(--blue);text-underli
     return lo === hi ? String(lo) : `${lo}–${hi}`;
   }
 
+  // AI answers (AEO) for one clinic: radar/clinic/aeo/<placeId>.json, written after asking ChatGPT and Google AI by hand.
+  // No file → the bottom stays as before (menu near the clinic).
+  async function aeoData(pid) {
+    try {
+      const r = await fetch(`aeo/${encodeURIComponent(pid)}.json`, { cache: 'no-store' });
+      if (r.status === 404) return null;
+      if (!r.ok) { console.error('[radar] aeo', r.status); return null; }
+      return await r.json();
+    } catch (e) { console.error('[radar] aeo', e); return null; }
+  }
+  function aeoHtml(a) {
+    const cell = (x) => `<div class="c"><b class="${x.n ? 'y' : 'n'}">${x.n}/${x.of}</b><span>${E(x.note || (x.n ? '' : 'ไม่มีชื่อคุณ'))}</span></div>`;
+    return `<section class="card aeo"><div class="h">เมื่อคนไข้ถาม AI<small>ChatGPT และ Google AI แนะนำคลินิกคุณไหม</small></div>
+      <div class="q"><div class="hd">คำถามที่คนไข้พิมพ์</div><div class="hd c">ChatGPT</div><div class="hd c">Google AI</div>
+      ${a.rows.map((r) => `<div class="qt">${E(r.q)}</div>${cell(r.chatgpt)}${cell(r.google)}`).join('')}</div>
+      ${a.shots && a.shots.length ? `<div class="sh">${a.shots.map((x) => `<figure><img src="aeo/${E(x.img)}" alt="${E(x.cap)}" loading="lazy"><figcaption>${E(x.cap)}</figcaption></figure>`).join('')}</div>` : ''}
+      ${a.todo ? `<div class="do"><b>ทำได้เองวันนี้ ฟรี:</b> ${E(a.todo)}</div>` : ''}
+      <div class="cap">${E(a.method)}</div></section>`;
+  }
+
   async function render(v) {
     const r = v.result, p = r.place, b = v.base || {}, id = v.id, pid = b.id;
     const pic = (n) => `${API}/clinic/img?id=${id}&n=${n}`;
@@ -212,7 +235,7 @@ h2{font:800 27px/1.4 Sarabun}h2 u{text-decoration-color:var(--blue);text-underli
     const rank = rankText(lists), worst = lists.length ? Math.max(...lists.map((s) => (s.rank == null ? 999 : s.rank))) : 999;
     const top3 = worst <= 3;
     const booking = !!(p.partner || p.linkRow);
-    const [sr, near] = await Promise.all([shopRadar(pid, word, area), building(b)]);
+    const [sr, near, ai] = await Promise.all([shopRadar(pid, word, area), building(b), aeoData(pid)]);
 
     // ── top ──
     const star = p.rating == null ? '' : p.rating === 5 ? '5 ดาวเต็ม' : p.rating >= 4.5 ? `${p.rating.toFixed(1)} ดาว` : '';
@@ -269,8 +292,8 @@ ${url}`)}`;
     <div id="mkw">${market(sr)}</div>
     <section class="card g3"><div>${evid}</div><div class="v"><div class="h">ทำแล้วได้แบบนี้</div><div class="res"><b>01</b><span class="t">QR ขอรีวิว ของคลินิกคุณ</span><div id="qr"></div><em>สแกนแล้วเขียนรีวิวได้ทันที</em></div>${two}</div>
       <div class="v"><div class="h">${booking ? 'เว็บร้านคุณ' : 'กดจองแล้วมาที่นี่'}</div><div class="mute" style="margin:2px 0 10px">${booking ? 'ที่เราทำให้' : 'เว็บร้านคุณ ที่เราทำให้'}</div><div class="ph" style="height:400px" data-w="390" data-h="1300"><iframe src="${site}&embed=1" title="เว็บร้านคุณ"></iframe></div><a class="go" href="${site}" target="_blank" rel="noopener">เปิดเว็บร้านคุณ →</a><div class="mute">ยังไม่เผยแพร่</div></div></section>
-    <div class="last${near ? '' : ' one'}">${near ? `<section class="card"><div class="h">บริการใกล้คุณ<small>เมนูวางใน${kind}ใกล้คลินิก ทำให้ฟรี</small></div><div class="near"><div class="a4" id="a4"><iframe src="${menu}" title="ตัวอย่างเมนู" width="1280" height="1400"></iframe></div><div><div style="font:700 16px Sarabun;margin-bottom:8px">${near.hotel ? 'แขก' : 'ลูกบ้าน'}สแกน QR แล้วเห็นแบบนี้</div><div class="ph" style="height:384px;width:216px" data-w="390" data-h="1300"><iframe id="guest" title="หน้าที่คนสแกนเห็น"></iframe></div></div></div><div class="cap">ตัวอย่างเมนูสำหรับ${kind}ใกล้คลินิกคุณ</div></section>` : ''}
-      <section class="card dark"><div class="h">2 เรื่องที่เราทำให้ก่อน</div><div class="two"><div><b>01</b><span>QR ขอรีวิว วางหน้าเคาน์เตอร์</span><em>ฟรี</em></div>${booking ? `<div><b>02</b><span>${near ? `เมนูวางใน${kind}ใกล้คลินิก` : 'เว็บของคลินิก'}</span><em>ฟรี</em></div>` : '<div><b>02</b><span>ปุ่มจองบนหน้า Google ต่อเข้า LINE</span><em>ผ่าน Dr.Ease</em></div>'}</div>
+    <div class="last${ai ? ' ai' : near ? '' : ' one'}">${ai ? aeoHtml(ai) : near ? `<section class="card"><div class="h">บริการใกล้คุณ<small>เมนูวางใน${kind}ใกล้คลินิก ทำให้ฟรี</small></div><div class="near"><div class="a4" id="a4"><iframe src="${menu}" title="ตัวอย่างเมนู" width="1280" height="1400"></iframe></div><div><div style="font:700 16px Sarabun;margin-bottom:8px">${near.hotel ? 'แขก' : 'ลูกบ้าน'}สแกน QR แล้วเห็นแบบนี้</div><div class="ph" style="height:384px;width:216px" data-w="390" data-h="1300"><iframe id="guest" title="หน้าที่คนสแกนเห็น"></iframe></div></div></div><div class="cap">ตัวอย่างเมนูสำหรับ${kind}ใกล้คลินิกคุณ</div></section>` : ''}
+      <section class="card dark"><div class="h">2 เรื่องที่เราทำให้ก่อน</div><div class="two"><div><b>01</b><span>QR ขอรีวิว วางหน้าเคาน์เตอร์</span><em>ฟรี</em></div>${ai ? '<div><b>02</b><span>ถาม AI ให้ใหม่ทุกเดือน ส่งผลทาง LINE</span><em>ฟรี · ดูว่าชื่อคุณขึ้นมากขึ้นไหม</em></div>' : booking ? `<div><b>02</b><span>${near ? `เมนูวางใน${kind}ใกล้คลินิก` : 'เว็บของคลินิก'}</span><em>ฟรี</em></div>` : '<div><b>02</b><span>ปุ่มจองบนหน้า Google ต่อเข้า LINE</span><em>ผ่าน Dr.Ease</em></div>'}</div>
         <div class="cta"><a class="ln" href="${line('สนใจ Radar ของ')}" target="_blank" rel="noopener">LINE @drease</a><a class="tel" href="tel:0926414296">โทร 092-641-4296</a></div></section></div>
     <div class="foot">ข้อมูลจาก Google Maps · ${E(thDay(r.checkedAt))}</div>`;
     show('report');
@@ -290,7 +313,7 @@ ${url}`)}`;
       const f = d.querySelector('iframe'), w = +d.dataset.w; // taller than the window: notices fixed to the bottom stay out of sight
       f.width = w; f.height = d.dataset.h; f.style.transform = `scale(${(d.clientWidth / w).toFixed(4)})`;
     });
-    if (near) { fitMenu($('a4')); openGuest($('guest'), guest, `../directory/?b=${encodeURIComponent(near.id)}`); }
+    if (near && !ai) { fitMenu($('a4')); openGuest($('guest'), guest, `../directory/?b=${encodeURIComponent(near.id)}`); }
     $('pdf').onclick = () => window.print();
     $('share').onclick = async () => {
       try { if (navigator.share) await navigator.share({ title: document.title, url }); else { await navigator.clipboard.writeText(url); $('share').textContent = 'คัดลอกแล้ว'; } }
