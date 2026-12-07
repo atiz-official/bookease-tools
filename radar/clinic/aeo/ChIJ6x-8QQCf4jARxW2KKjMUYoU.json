@@ -37,5 +37,25 @@
     }
   ],
   "source": "atiz-ops missions/radar/2026-12-06-aeo-check-raksavee.md",
-  "note": "ถามคำถามละ 3 รอบ 6 ธ.ค. 2569 · ไม่ล็อกอิน · คำตอบ AI เปลี่ยนได้ทุกครั้ง · กรอบม่วงเราใส่"
+  "note": "ถามคำถามละ 3 รอบ 6 ธ.ค. 2569 · ไม่ล็อกอิน · คำตอบ AI เปลี่ยนได้ทุกครั้ง · กรอบม่วงเราใส่",
+  "seo": {
+    "you": null,
+    "youNote": "ลิงก์บน Google ไปที่ Instagram",
+    "checked": "2026-12-07",
+    "tool": "Lighthouse 12 mobile, run by Claude",
+    "others": [
+      {
+        "name": "Skinserity (ซอยเดียวกัน)",
+        "score": 100
+      },
+      {
+        "name": "Aestima",
+        "score": 100
+      },
+      {
+        "name": "V Square",
+        "score": 85
+      }
+    ]
+  }
 }

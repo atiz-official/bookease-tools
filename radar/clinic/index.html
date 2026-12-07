@@ -66,6 +66,7 @@ h2{font:800 27px/1.4 Sarabun}h2 u{text-decoration-color:var(--blue);text-underli
 .dark{background:var(--ink);color:#fff}.dark .h{font-size:24px}.two{margin:10px 0 16px}.two div{display:grid;grid-template-columns:42px 1fr;gap:2px 12px;padding:14px 0;border-top:1px solid #2A2A2A}.two div:first-child{border-top:0}.two b{font:800 22px Inter;color:#A78BFA}.two span{font:700 18px Sarabun}.two em{grid-column:2;font:500 14px Sarabun;color:#A3A3A3;font-style:normal}
 .aeo .q{display:grid;grid-template-columns:1fr 124px 124px;margin-top:16px;border:1px solid var(--line);border-radius:14px;overflow:hidden}.aeo .q div{padding:11px 14px;border-top:1px solid #EEF0F4;font-size:15px;display:flex;align-items:center}.aeo .q .hd{border-top:0;background:#F8F9FB;font:700 13px Sarabun;color:var(--ink3)}.aeo .q .c{justify-content:center;text-align:center;flex-direction:column;line-height:1.25}.aeo .q .qt{font-weight:600}.aeo .q .c b{font:800 18px Inter}.aeo .q .c b.y{color:#0B8A4A}.aeo .q .c b.n{color:#C2410C}.aeo .q .c span{font-size:12px;color:var(--ink3)}
 .aeo .sh{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px;align-items:start}.aeo .sh figure{margin:0}.aeo .sh img{width:100%;display:block;border-radius:12px;border:1px solid var(--line)}.aeo .sh figcaption{font-size:13px;color:var(--ink3);margin-top:6px}
+.aeo .seo{margin-top:16px;border:1px solid var(--line);border-radius:14px;padding:12px 14px}.aeo .seo .sk{font:700 15px Sarabun}.aeo .seo .sk span{font:500 13px Sarabun;color:var(--ink3);margin-left:6px}.aeo .sg{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:10px;margin-top:10px}.aeo .sg div{background:#F8F9FB;border-radius:10px;padding:8px 12px;display:flex;flex-direction:column}.aeo .sg b{font:800 24px Inter;color:#067647}.aeo .sg .me b{color:#B42318;font:800 20px Sarabun}.aeo .sg span{font-size:13px;color:var(--ink3);line-height:1.35}
 .last.ai{grid-template-columns:1.55fr 1fr;align-items:stretch}.last.ai .dark{display:flex;flex-direction:column}.last.ai .cta{margin-top:auto}
 .cta{display:flex;gap:12px}.cta a{flex:1;text-align:center;border-radius:99px;padding:13px 0;font:800 17px Sarabun;text-decoration:none}.ln{background:#06C755;color:#fff}.tel{background:#fff;color:var(--ink)}
 .foot{text-align:center;color:var(--ink3);font-size:13.5px;margin-top:22px}
@@ -204,6 +205,14 @@ h2{font:800 27px/1.4 Sarabun}h2 u{text-decoration-color:var(--blue);text-underli
     return lo === hi ? String(lo) : `${lo}–${hi}`;
   }
 
+  // A Google "website" that is only a social page (Instagram, Facebook, LINE, TikTok) is not the clinic's own site.
+  function social(u) {
+    const m = String(u || '').match(/(?:^|[/.])(instagram|facebook|fb|line|lin|tiktok)\.(com|me|ee)\b/i);
+    if (!m) return '';
+    const n = m[1].toLowerCase();
+    return n === 'fb' || n === 'facebook' ? 'Facebook' : n === 'instagram' ? 'Instagram' : n === 'tiktok' ? 'TikTok' : 'LINE';
+  }
+
   // AI answers (AEO) for one clinic: radar/clinic/aeo/<placeId>.json, written after asking ChatGPT and Google AI by hand.
   // No file → the bottom stays as before (menu near the clinic).
   async function aeoData(pid) {
@@ -216,7 +225,10 @@ h2{font:800 27px/1.4 Sarabun}h2 u{text-decoration-color:var(--blue);text-underli
   }
   function aeoHtml(a) {
     const cell = (x) => `<div class="c"><b class="${x.n ? 'y' : 'n'}">${x.n}/${x.of}</b><span>${E(x.note || (x.n ? '' : 'ไม่มีชื่อคุณ'))}</span></div>`;
-    return `<section class="card aeo"><div class="h">เมื่อคนไข้ถาม AI<small>ChatGPT และ Google AI แนะนำคลินิกคุณไหม</small></div>
+    const seo = a.seo ? `<div class="seo"><div class="sk">คะแนน SEO ของเว็บไซต์ <span>Google Lighthouse · เต็ม 100</span></div><div class="sg">
+      <div class="me"><b>${a.seo.you == null ? 'ไม่มีเว็บ' : a.seo.you}</b><span>คลินิกคุณ${a.seo.youNote ? ` · ${E(a.seo.youNote)}` : ''}</span></div>
+      ${(a.seo.others || []).map((o) => `<div><b>${o.score}</b><span>${E(o.name)}</span></div>`).join('')}</div></div>` : '';
+    return `<section class="card aeo"><div class="h">${a.seo ? 'เมื่อคนไข้ค้น Google และถาม AI' : 'เมื่อคนไข้ถาม AI'}<small>${a.seo ? 'เว็บคุณพร้อมให้ Google อ่านไหม · AI แนะนำคลินิกคุณไหม' : 'ChatGPT และ Google AI แนะนำคลินิกคุณไหม'}</small></div>${seo}
       <div class="q"><div class="hd">คำถามที่คนไข้พิมพ์</div><div class="hd c">ChatGPT</div><div class="hd c">Google AI</div>
       ${a.rows.map((r) => `<div class="qt">${E(r.q)}</div>${cell(r.chatgpt)}${cell(r.google)}`).join('')}</div>
       ${a.shots && a.shots.length ? `<div class="sh">${a.shots.map((x) => `<figure><img src="aeo/${E(x.img)}" alt="${E(x.cap)}" loading="lazy"><figcaption>${E(x.cap)}</figcaption></figure>`).join('')}</div>` : ''}
@@ -246,7 +258,7 @@ h2{font:800 27px/1.4 Sarabun}h2 u{text-decoration-color:var(--blue);text-underli
     const few = mid != null && (p.reviews || 0) < mid;
     const broken = r.site && r.site.kind === 'broken';
     const chk = [
-      p.website ? (broken ? ['b', '!', 'เว็บไซต์เปิดไม่ได้'] : ['g', '✓', 'มีลิงก์เว็บไซต์']) : ['b', '!', 'ยังไม่มีเว็บไซต์'],
+      p.website ? (broken ? ['b', '!', 'เว็บไซต์เปิดไม่ได้'] : social(p.website) ? ['w', '!', `ลิงก์ไป ${social(p.website)} ไม่ใช่เว็บ`] : ['g', '✓', 'มีลิงก์เว็บไซต์']) : ['b', '!', 'ยังไม่มีเว็บไซต์'],
       p.phone ? ['g', '✓', 'มีเบอร์โทร'] : ['b', '!', 'ยังไม่มีเบอร์โทร'],
       booking ? ['g', '✓', 'จองจาก Google ได้'] : ['b', '!', 'ยังไม่มีปุ่มจองบน Google'],
       few ? ['w', '!', 'รีวิวยังน้อย'] : ['g', '✓', 'รีวิวเยอะ'],
