@@ -2,14 +2,40 @@
   "clinic": "RAKSAVEE Wellness & Aesthetic Clinic K Village Sukhumvit 26",
   "checked": "2026-12-06",
   "rows": [
-    { "q": "ฉีดโบท็อกซ์ สุขุมวิท 26 ที่ไหนดี", "chatgpt": { "n": 2, "of": 3, "note": "อันดับ 1 ทั้ง 2 รอบ" }, "google": { "n": 0, "of": 3 } },
-    { "q": "คลินิกความงาม แถวพร้อมพงษ์ ที่ไหนดี", "chatgpt": { "n": 0, "of": 3 }, "google": { "n": 0, "of": 3 } }
+    {
+      "q": "ฉีดโบท็อกซ์ สุขุมวิท 26 ที่ไหนดี",
+      "chatgpt": {
+        "n": 2,
+        "of": 3,
+        "note": "อันดับ 1 ทั้ง 2 รอบ"
+      },
+      "google": {
+        "n": 0,
+        "of": 3
+      }
+    },
+    {
+      "q": "คลินิกความงาม แถวพร้อมพงษ์ ที่ไหนดี",
+      "chatgpt": {
+        "n": 0,
+        "of": 3
+      },
+      "google": {
+        "n": 0,
+        "of": 3
+      }
+    }
   ],
   "shots": [
-    { "img": "ChIJ6x-8QQCf4jARxW2KKjMUYoU-chatgpt.jpg", "cap": "ChatGPT · ขึ้นคุณเป็นอันดับ 1" },
-    { "img": "ChIJ6x-8QQCf4jARxW2KKjMUYoU-google.jpg", "cap": "Google AI · ขึ้น Skinserity ซอยเดียวกัน (6 ใน 6 รอบ)" }
+    {
+      "img": "ChIJ6x-8QQCf4jARxW2KKjMUYoU-chatgpt.jpg",
+      "cap": "ChatGPT · ขึ้นคุณเป็นอันดับ 1"
+    },
+    {
+      "img": "ChIJ6x-8QQCf4jARxW2KKjMUYoU-google.jpg",
+      "cap": "Google AI · ขึ้น Skinserity ซอยเดียวกัน"
+    }
   ],
-  "todo": "ใส่ลิงก์เว็บของคลินิก (บริการ · ราคา · ทางมา) ไว้บนหน้า Google · ตอนนี้ลิงก์ไปที่ Instagram",
-  "method": "ถามคำถามละ 3 รอบ 6 ธ.ค. 2569 · ไม่ล็อกอิน · คำตอบ AI เปลี่ยนได้ทุกครั้ง · กรอบม่วงเราใส่",
-  "source": "atiz-ops missions/radar/2026-12-06-aeo-check-raksavee.md"
+  "source": "atiz-ops missions/radar/2026-12-06-aeo-check-raksavee.md",
+  "note": "ถามคำถามละ 3 รอบ 6 ธ.ค. 2569 · ไม่ล็อกอิน · คำตอบ AI เปลี่ยนได้ทุกครั้ง · กรอบม่วงเราใส่"
 }
