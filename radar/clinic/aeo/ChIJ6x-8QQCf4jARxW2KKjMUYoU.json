@@ -1,0 +1,61 @@
+{
+  "clinic": "RAKSAVEE Wellness & Aesthetic Clinic K Village Sukhumvit 26",
+  "checked": "2026-12-06",
+  "rows": [
+    {
+      "q": "ฉีดโบท็อกซ์ สุขุมวิท 26 ที่ไหนดี",
+      "chatgpt": {
+        "n": 2,
+        "of": 3,
+        "note": "อันดับ 1 ทั้ง 2 รอบ"
+      },
+      "google": {
+        "n": 0,
+        "of": 3
+      }
+    },
+    {
+      "q": "คลินิกความงาม แถวพร้อมพงษ์ ที่ไหนดี",
+      "chatgpt": {
+        "n": 0,
+        "of": 3
+      },
+      "google": {
+        "n": 0,
+        "of": 3
+      }
+    }
+  ],
+  "shots": [
+    {
+      "img": "ChIJ6x-8QQCf4jARxW2KKjMUYoU-chatgpt.jpg",
+      "cap": "ChatGPT · ขึ้นคุณเป็นอันดับ 1"
+    },
+    {
+      "img": "ChIJ6x-8QQCf4jARxW2KKjMUYoU-google.jpg",
+      "cap": "Google AI · ขึ้น Skinserity ซอยเดียวกัน"
+    }
+  ],
+  "source": "atiz-ops missions/radar/2026-12-06-aeo-check-raksavee.md",
+  "note": "ถามคำถามละ 3 รอบ 6 ธ.ค. 2569 · ไม่ล็อกอิน · คำตอบ AI เปลี่ยนได้ทุกครั้ง · กรอบม่วงเราใส่",
+  "seo": {
+    "you": null,
+    "youNote": "ลิงก์บน Google ไปที่ Instagram",
+    "checked": "2026-12-07",
+    "tool": "Lighthouse 12 mobile, run by Claude",
+    "others": [
+      {
+        "name": "Skinserity (ซอยเดียวกัน)",
+        "score": 100
+      },
+      {
+        "name": "Aestima",
+        "score": 100
+      },
+      {
+        "name": "V Square",
+        "score": 85
+      }
+    ]
+  }
+}
