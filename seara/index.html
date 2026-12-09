@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <link rel="icon" href="../favicon.ico">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="robots" content="noindex,nofollow">
-  <meta name="description" content="SEARA beauty บ่อวิน เตรียมเปิดเร็ว ๆ นี้ ดูบริการ รูปหน้าร้าน แผนที่ และเบอร์โทรสอบถามวันเปิดร้าน">
-  <meta property="og:title" content="SEARA beauty บ่อวิน · เตรียมเปิดเร็ว ๆ นี้">
-  <meta property="og:description" content="ตัดผม ทำผม ทำเล็บ สปา และนวด ดูแผนที่และโทรสอบถามวันเปิดร้านได้ที่นี่">
-  <meta property="og:image" content="https://make.bookease.co/seara/front.png">
+  <meta name="robots" content="index,follow">
+  <meta name="description" content="SEARA beauty บ่อวิน เปิดให้บริการแล้ว ดูบริการ รูปหน้าร้าน แผนที่ และเบอร์ติดต่อร้าน">
+  <meta property="og:title" content="SEARA beauty บ่อวิน · เปิดให้บริการแล้ว">
+  <meta property="og:description" content="ตัดผม ทำผม ทำเล็บ สปา และนวด ดูแผนที่และเวลาทำการ พร้อมเบอร์ติดต่อทั้งสองหมายเลข">
+  <meta property="og:image" content="https://make.bookease.co/seara/gallery/storefront.jpg">
   <meta property="og:url" content="https://make.bookease.co/seara/">
   <meta property="og:type" content="website">
-  <title>SEARA beauty บ่อวิน · เตรียมเปิดเร็ว ๆ นี้ | BookEase</title>
+  <title>SEARA beauty บ่อวิน · เปิดให้บริการแล้ว | BookEase</title>
   <style>
     @font-face{font-family:Anuphan;src:url(Anuphan-wght.ttf);font-weight:100 900;font-display:swap}
     *{box-sizing:border-box}
@@ -27,7 +27,7 @@
     :focus-visible{outline:3px solid #2767dc;outline-offset:4px}
     svg{flex:none;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
     h1,h2,p{margin:0}
-    .status{gap:7px;color:#81510e;background:#fff3d9;border:1px solid #efdbac;border-radius:30px;padding:5px 13px;font-weight:650;font-size:.91rem}
+    .status{gap:7px;color:#21553a;background:#e9f6ed;border:1px solid #bcdac7;border-radius:30px;padding:5px 13px;font-weight:650;font-size:.91rem}
     .status svg{width:17px;height:17px}
     .hero{isolation:isolate;position:relative;overflow:hidden;border-radius:22px;background:#222;color:white;aspect-ratio:1.65;display:flex;align-items:end;padding:26px}
     .hero img,.hero:after,.hero button{position:absolute;inset:0;width:100%;height:100%}
@@ -50,7 +50,7 @@
     .panel h2{margin:0;font-size:1.14rem}
     .panel strong{white-space:nowrap;font-size:1.07rem}
     .panel p,.location p{color:#675f55;margin-top:5px}
-    .photos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .photos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}
     .photos img{width:100%;display:block;border-radius:14px;aspect-ratio:1/1.09;object-fit:cover;object-position:50% 62%}
     .location a{color:#234fc9;font-weight:600;text-decoration:underline;text-underline-offset:4px}
     .location h2{margin:0}
@@ -86,13 +86,13 @@
   <main>
     <header>
       <img src="../brand/bookease-logo.svg" alt="BookEase">
-      <span class="status"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>เตรียมเปิดเร็ว ๆ นี้</span>
+      <span class="status"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>เปิดให้บริการแล้ว</span>
     </header>
     <div class="hero">
-      <img src="front.png" alt="ป้ายและหน้าร้าน SEARA beauty บ่อวิน">
+      <img src="gallery/storefront.jpg" alt="ป้ายและหน้าร้าน SEARA beauty บ่อวิน">
       <div><h1>SEARA beauty</h1><p>ร้านเสริมสวย · บ่อวิน ชลบุรี</p></div>
-      <button type="button" data-photo="0" aria-label="ดูรูปหน้าร้านทั้งสองรูป">
-        <span class="count"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="9" r="1.5"/><path d="m4 18 5-5 3 3 4-5 5 6"/></svg>2 รูป</span>
+      <button type="button" data-photo="0" aria-label="ดูภาพทั้งหมดของร้าน">
+        <span class="count"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="9" r="1.5"/><path d="m4 18 5-5 3 3 4-5 5 6"/></svg><span id="photo-count">13 รูป</span></span>
       </button>
     </div>
     <div class="actions">
@@ -104,14 +104,24 @@
       <div class="services"><span>ตัดผม</span><span>ทำผม</span><span>ทำเล็บ</span><span>สปา</span><span>นวด</span></div>
     </section>
     <section class="panel">
-      <div class="row"><h2>เวลาทำการหลังเปิดร้าน</h2><strong>ทุกวัน 09:00–20:00 น.</strong></div>
-      <p>ขณะนี้ยังไม่เปิดรับจองคิว สอบถามวันเปิดร้านได้ทางโทรศัพท์</p>
+      <div class="row"><h2>เวลาทำการ</h2><strong>ทุกวัน 09:00–20:00 น.</strong></div>
     </section>
     <section>
-      <h2>บรรยากาศหน้าร้าน</h2>
+      <h2>ภาพบรรยากาศร้าน</h2>
       <div class="photos">
-        <button data-photo="0"><img src="front.png" alt="หน้าร้านพร้อมป้ายเวลาเปิดและเบอร์โทร"></button>
-        <button data-photo="1"><img src="entrance.png" alt="ทางเข้าร้านและป้ายบริการ SEARA beauty"></button>
+        <button data-photo="0"><img loading="lazy" src="gallery/storefront.jpg" alt="หน้าร้าน SEARA beauty และทางเข้า"></button>
+        <button data-photo="1"><img loading="lazy" src="gallery/salon.jpg" alt="บรรยากาศภายในร้านและเก้าอี้หน้าป้าย SEARA"></button>
+        <button data-photo="2"><img loading="lazy" src="gallery/lounge.jpg" alt="มุมนั่งพักข้างหน้าต่างภายในร้าน"></button>
+        <button data-photo="3"><img loading="lazy" src="gallery/styling.jpg" alt="เก้าอี้และกระจกประจำจุดตัดแต่งทรงผม"></button>
+        <button data-photo="4"><img loading="lazy" src="gallery/wash.jpg" alt="อ่างสระผมพร้อมเบาะเอน"></button>
+        <button data-photo="5"><img loading="lazy" src="gallery/nail-area.jpg" alt="ภาพรวมพื้นที่ทำเล็บมือและเล็บเท้า"></button>
+        <button data-photo="6"><img loading="lazy" src="gallery/manicure.jpg" alt="โต๊ะทำเล็บมือและชั้นวางสีเล็บ"></button>
+        <button data-photo="7"><img loading="lazy" src="gallery/pedicure.jpg" alt="เก้าอี้สำหรับบริการเล็บเท้า"></button>
+        <button data-photo="8"><img loading="lazy" src="gallery/spa.jpg" alt="เตียงบริการสปา"></button>
+        <button data-photo="9"><img loading="lazy" src="gallery/nail-tools.jpg" alt="อุปกรณ์สำหรับงานเล็บ"></button>
+        <button data-photo="10"><img loading="lazy" src="gallery/seara-bags.jpg" alt="ถุงผ้าพิมพ์ชื่อ SEARA beauty"></button>
+        <button data-photo="11"><img loading="lazy" src="front.png" alt="หน้าร้านพร้อมป้ายเวลาเปิดและเบอร์โทร"></button>
+        <button data-photo="12"><img loading="lazy" src="entrance.png" alt="ทางเข้าร้านและป้ายบริการ SEARA beauty"></button>
       </div>
     </section>
     <section class="location">
@@ -126,7 +136,7 @@
     <a href="tel:0973263567">097-326-3567</a>
     <a href="tel:0817740948">081-774-0948</a>
   </dialog>
-  <dialog id="viewer" aria-label="ภาพหน้าร้าน">
+  <dialog id="viewer" aria-label="ภาพบรรยากาศร้าน">
     <button class="close" aria-label="ปิดรูป">×</button>
     <img alt="">
     <div class="row"><button id="previous">ก่อนหน้า</button><span aria-live="polite"></span><button id="next">ถัดไป</button></div>
@@ -134,6 +144,7 @@
   <script>
     const viewer = document.querySelector('#viewer');
     const photos = document.querySelectorAll('.photos img');
+    document.querySelector('#photo-count').textContent = photos.length + ' รูป';
     const fullPhoto = viewer.querySelector('img');
     let current = 0;
     function showPhoto(index) {
