@@ -1041,6 +1041,83 @@ async function clinicView(env, id) {
   return out;
 }
 
+// ── Clinic Radar SEO score (Art 2026-12-07: "add their SEO score") ──
+// Google PageSpeed Insights (Lighthouse, mobile, SEO category) for the clinic's own website and the first 3 rivals in
+// its Maps search that link a real website. Worked out once per report in the background (first view after 'ready')
+// and kept 30 days in KV. A social page (Instagram, Facebook, LINE, TikTok) is not a website and is not scored.
+const SEO_TTL = 30 * 24 * 3600;
+const SOCIAL = /(?:^|[/.])(instagram|facebook|fb|line|lin|tiktok)\.(com|me|ee)\b/i;
+function realSite(u) {
+  if (!u || SOCIAL.test(u)) return '';
+  try {
+    const x = new URL(/^https?:/i.test(u) ? u : `https://${u}`);
+    if (/(^|\.)google\.[a-z.]+$/.test(x.hostname)) { const q = x.searchParams.get('q') || x.searchParams.get('url'); return q ? realSite(q) : ''; }
+    return x.href;
+  } catch (e) { console.error('[seo] bad url', String(u).slice(0, 120), e && e.message); return ''; }
+}
+async function psiSeo(env, site) {
+  const u = `https://www.googleapis.com/pagespeedonline/v5/runPagespeed?category=SEO&strategy=mobile&url=${encodeURIComponent(site)}&key=${env.GOOGLE_PLACES_KEY}`;
+  for (let i = 0; i < 3; i++) {
+    const r = await fetch(u);
+    if (r.ok) {
+      const j = await r.json();
+      const s = j.lighthouseResult && j.lighthouseResult.categories && j.lighthouseResult.categories.seo;
+      if (s && s.score != null) return Math.round(s.score * 100);
+      console.error('[seo] no score', site, JSON.stringify(j.lighthouseResult && j.lighthouseResult.runtimeError || {}).slice(0, 200));
+      return null;
+    }
+    const t = (await r.text()).split(env.GOOGLE_PLACES_KEY).join('[key]').slice(0, 200);
+    console.error('[seo] psi', r.status, site, t);
+    if (r.status !== 429 && r.status < 500) return null;
+    await new Promise((ok) => setTimeout(ok, 4000 * (i + 1)));
+  }
+  return null;
+}
+async function clinicSeoRun(env, id, v) {
+  const key = `clinic/seo/${id}`;
+  try {
+    const r = v.result || {}, b = v.base || {};
+    const own = (r.place && r.place.website) || b.website || '';
+    const first = (r.search || []).find((s) => s.list) || { top: [] };
+    const seen = new Set();
+    // Maps search cards rarely show the website button, so ask Places for each of the first 5 rivals' website.
+    const near = (first.top || []).filter((x) => x.id && x.id !== b.id).slice(0, 5);
+    const sites = await Promise.all(near.map((x) => (x.web ? Promise.resolve(x.web)
+      : google(env, `places/${encodeURIComponent(x.id)}`, 'websiteUri').then((d) => d.websiteUri || '')
+        .catch((e) => { console.error('[seo] place', x.id, e && e.message); return ''; }))));
+    const rivals = near.map((x, i) => ({ name: x.name, site: realSite(sites[i]) }))
+      .filter((x) => { if (!x.site) return false; const h = new URL(x.site).hostname.replace(/^www\./, ''); if (seen.has(h)) return false; seen.add(h); return true; })
+      .slice(0, 3);
+    const mine = realSite(own);
+    const [you, ...scores] = await Promise.all([mine ? psiSeo(env, mine) : null, ...rivals.map((x) => psiSeo(env, x.site))]);
+    const others = rivals.map((x, i) => ({ name: x.name, score: scores[i] })).filter((x) => x.score != null);
+    // Every PageSpeed call failed (quota, API off): keep nothing; the 5-minute pending mark stops a retry storm.
+    if ((mine || rivals.length) && you == null && !others.length) {
+      console.error('[seo] all PageSpeed calls failed, not saved (retry after 5 min)', id);
+      return;
+    }
+    const out = { you, youNote: own && !mine ? (SOCIAL.test(own) ? 'ลิงก์บน Google ไม่ใช่เว็บ' : '') : mine && you == null ? 'วัดคะแนนไม่ได้' : '',
+      others, checked: new Date().toISOString().slice(0, 10), source: 'PageSpeed Insights (Lighthouse) mobile' };
+    await env.REPORTS.put(key, JSON.stringify(out), { expirationTtl: SEO_TTL });
+    console.log('[seo] done', id, JSON.stringify({ you, others: others.length }));
+  } catch (e) {
+    console.error('[seo] run (retry after 5 min)', id, e && e.stack || e);
+  }
+}
+/** Saved score, or start working it out (once) when the report is ready. */
+async function clinicSeo(env, ctx, id) {
+  const saved = await env.REPORTS.get(`clinic/seo/${id}`, 'json');
+  if (saved) return saved;
+  const v = await clinicView(env, id);
+  if (!v) return null;
+  if (v.status !== 'ready') return { pending: true };
+  if (!(await env.REPORTS.get(`clinic/seo/${id}/pending`))) {
+    await env.REPORTS.put(`clinic/seo/${id}/pending`, '1', { expirationTtl: 300 });
+    ctx.waitUntil(clinicSeoRun(env, id, v));
+  }
+  return { pending: true };
+}
+
 /**
  * The clinic report's market part with the SAME search word and area as its rank (Art 2026-11-28: both rank methods
  * always use one word + one area). 9 points around the clinic, each searching the job's own term ("คลินิกความงาม
@@ -1116,6 +1193,12 @@ export default {
         if (!CLINIC_ID.test(id)) return json({ error: 'bad_id' }, 400, origin);
         const v = await clinicView(env, id);
         return v ? json(v, 200, origin, { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' }) : json({ error: 'not_found' }, 404, origin);
+      }
+      if (request.method === 'GET' && url.pathname === '/clinic/seo') {
+        const id = url.searchParams.get('id') || '';
+        if (!CLINIC_ID.test(id)) return json({ error: 'bad_id' }, 400, origin);
+        const out = await clinicSeo(env, ctx, id);
+        return out ? json(out, 200, origin, { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' }) : json({ error: 'not_found' }, 404, origin);
       }
       if (request.method === 'GET' && url.pathname === '/clinic/points') {
         const id = url.searchParams.get('id') || '';

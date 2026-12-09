@@ -223,11 +223,32 @@ h2{font:800 27px/1.4 Sarabun}h2 u{text-decoration-color:var(--blue);text-underli
       return await r.json();
     } catch (e) { console.error('[radar] aeo', e); return null; }
   }
+  // SEO strip: the clinic's own website vs rivals, Google Lighthouse SEO score (0–100).
+  function seoStrip(x) {
+    return `<div class="seo"><div class="sk">คะแนน SEO ของเว็บไซต์ <span>Google Lighthouse · เต็ม 100</span></div><div class="sg">
+      <div class="me"><b>${x.you == null ? (x.youNote === 'วัดคะแนนไม่ได้' ? '–' : 'ไม่มีเว็บ') : x.you}</b><span>คลินิกคุณ${x.youNote ? ` · ${E(x.youNote)}` : ''}</span></div>
+      ${(x.others || []).map((o) => `<div><b>${o.score}</b><span>${E(o.name)}</span></div>`).join('')}</div></div>`;
+  }
+  // Every other clinic: the worker works the score out once the report is ready (/clinic/seo); show it when it lands.
+  async function fillSeo(id) {
+    for (let i = 0; i < 18; i++) {
+      try {
+        const r = await fetch(`${API}/clinic/seo?id=${id}`, { cache: 'no-store' });
+        if (!r.ok) { console.error('[radar] seo', r.status); return; }
+        const x = await r.json();
+        if (!x.pending) {
+          if (x.you == null && !(x.others || []).length) return;
+          $('seo').innerHTML = `<section class="card aeo"><div class="h">เมื่อคนไข้ค้น Google<small>เว็บคุณพร้อมให้ Google อ่านไหม เทียบกับคลินิกที่ขึ้นก่อนคุณ</small></div>${seoStrip(x)}</section>`;
+          return;
+        }
+      } catch (e) { console.error('[radar] seo', e); return; }
+      await new Promise((ok) => setTimeout(ok, 5000));
+    }
+    console.error('[radar] seo still pending after 90s', id);
+  }
   function aeoHtml(a) {
     const cell = (x) => `<div class="c"><b class="${x.n ? 'y' : 'n'}">${x.n}/${x.of}</b><span>${E(x.note || (x.n ? '' : 'ไม่มีชื่อคุณ'))}</span></div>`;
-    const seo = a.seo ? `<div class="seo"><div class="sk">คะแนน SEO ของเว็บไซต์ <span>Google Lighthouse · เต็ม 100</span></div><div class="sg">
-      <div class="me"><b>${a.seo.you == null ? 'ไม่มีเว็บ' : a.seo.you}</b><span>คลินิกคุณ${a.seo.youNote ? ` · ${E(a.seo.youNote)}` : ''}</span></div>
-      ${(a.seo.others || []).map((o) => `<div><b>${o.score}</b><span>${E(o.name)}</span></div>`).join('')}</div></div>` : '';
+    const seo = a.seo ? seoStrip(a.seo) : '';
     return `<section class="card aeo"><div class="h">${a.seo ? 'เมื่อคนไข้ค้น Google และถาม AI' : 'เมื่อคนไข้ถาม AI'}<small>${a.seo ? 'เว็บคุณพร้อมให้ Google อ่านไหม · AI แนะนำคลินิกคุณไหม' : 'ChatGPT และ Google AI แนะนำคลินิกคุณไหม'}</small></div>${seo}
       <div class="q"><div class="hd">คำถามที่คนไข้พิมพ์</div><div class="hd c">ChatGPT</div><div class="hd c">Google AI</div>
       ${a.rows.map((r) => `<div class="qt">${E(r.q)}</div>${cell(r.chatgpt)}${cell(r.google)}`).join('')}</div>
@@ -303,6 +324,7 @@ ${url}`)}`;
     <div id="mkw">${market(sr)}</div>
     <section class="card g3"><div>${evid}</div><div class="v"><div class="h">ทำแล้วได้แบบนี้</div><div class="res"><b>01</b><span class="t">QR ขอรีวิว ของคลินิกคุณ</span><div id="qr"></div><em>สแกนแล้วเขียนรีวิวได้ทันที</em></div>${two}</div>
       <div class="v"><div class="h">${booking ? 'เว็บร้านคุณ' : 'กดจองแล้วมาที่นี่'}</div><div class="mute" style="margin:2px 0 10px">${booking ? 'ที่เราทำให้' : 'เว็บร้านคุณ ที่เราทำให้'}</div><div class="ph" style="height:400px" data-w="390" data-h="1300"><iframe src="${site}&embed=1" title="เว็บร้านคุณ"></iframe></div><a class="go" href="${site}" target="_blank" rel="noopener">เปิดเว็บร้านคุณ →</a><div class="mute">ยังไม่เผยแพร่</div></div></section>
+    <div id="seo"></div>
     <div class="last${ai ? ' ai' : near ? '' : ' one'}">${ai ? aeoHtml(ai) : near ? `<section class="card"><div class="h">บริการใกล้คุณ<small>เมนูวางใน${kind}ใกล้คลินิก ทำให้ฟรี</small></div><div class="near"><div class="a4" id="a4"><iframe src="${menu}" title="ตัวอย่างเมนู" width="1280" height="1400"></iframe></div><div><div style="font:700 16px Sarabun;margin-bottom:8px">${near.hotel ? 'แขก' : 'ลูกบ้าน'}สแกน QR แล้วเห็นแบบนี้</div><div class="ph" style="height:384px;width:216px" data-w="390" data-h="1300"><iframe id="guest" title="หน้าที่คนสแกนเห็น"></iframe></div></div></div><div class="cap">ตัวอย่างเมนูสำหรับ${kind}ใกล้คลินิกคุณ</div></section>` : ''}
       <section class="card dark"><div class="h">2 เรื่องที่เราทำให้ก่อน</div><div class="two"><div><b>01</b><span>QR ขอรีวิว วางหน้าเคาน์เตอร์</span><em>ฟรี</em></div>${ai ? '<div><b>02</b><span>ถาม AI ให้ใหม่ทุกเดือน ส่งผลทาง LINE</span><em>ฟรี · ดูว่าชื่อคุณขึ้นมากขึ้นไหม</em></div>' : booking ? `<div><b>02</b><span>${near ? `เมนูวางใน${kind}ใกล้คลินิก` : 'เว็บของคลินิก'}</span><em>ฟรี</em></div>` : '<div><b>02</b><span>ปุ่มจองบนหน้า Google ต่อเข้า LINE</span><em>ผ่าน Dr.Ease</em></div>'}</div>
         <div class="cta"><a class="ln" href="${line('สนใจ Radar ของ')}" target="_blank" rel="noopener">LINE @drease</a><a class="tel" href="tel:0926414296">โทร 092-641-4296</a></div></section></div>
@@ -324,6 +346,7 @@ ${url}`)}`;
       const f = d.querySelector('iframe'), w = +d.dataset.w; // taller than the window: notices fixed to the bottom stay out of sight
       f.width = w; f.height = d.dataset.h; f.style.transform = `scale(${(d.clientWidth / w).toFixed(4)})`;
     });
+    if (!(ai && ai.seo)) fillSeo(id);
     if (near && !ai) { fitMenu($('a4')); openGuest($('guest'), guest, `../directory/?b=${encodeURIComponent(near.id)}`); }
     $('pdf').onclick = () => window.print();
     $('share').onclick = async () => {
