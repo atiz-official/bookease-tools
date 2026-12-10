@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>ชุดเปิดร้านฟรี · bookease</title>
+<meta name="description" content="กรอกข้อมูลร้านครั้งเดียว ได้เมนูราคาไทย–อังกฤษ ป้ายโปรโมชั่น QR ขอรีวิว QR แอดไลน์ หน้าร้านออนไลน์ และเครื่องคำนวณค่าเช่า ฟรี ไม่ต้องสมัคร">
+<link rel="icon" href="../../../favicon.ico">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800&family=Anuphan:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Same tokens as radar/kit (ชุดของร้าน) so the two pages read as one product. */
+:root{--ink:#14110F;--ink-2:#4A4440;--ink-3:#7A726C;--line:#ECE7E2;--ground:#FBF8F5;--card:#FFFFFF;--accent:#2D55EB;--accent-soft:#EEF2FD;--good:#15803D;--warn:#8A6A00;--warn-soft:#FFF4D6;--bad:#B91C1C}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{background:var(--ground);color:var(--ink);font-family:Anuphan,Inter,system-ui,sans-serif;font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased}
+a{color:var(--accent)}
+.wrap{max-width:1080px;margin:0 auto;padding:16px 14px 72px;display:flex;flex-direction:column;gap:18px}
+header.top{display:flex;align-items:center;justify-content:space-between}
+header.top img{height:20px;display:block}
+header.top span{font:600 13px Anuphan;color:var(--ink-3)}
+.title h1{font:800 26px/1.25 Anuphan;text-wrap:balance}
+.title p{color:var(--ink-2);font-size:14.5px;margin-top:4px}
+section.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px 16px}
+.step{font:700 13px Anuphan;color:var(--accent);margin-bottom:6px}
+h2{font:800 19px/1.35 Anuphan;margin-bottom:8px}
+label{display:block;font:600 14px Anuphan;color:var(--ink-2);margin:12px 0 4px}
+label small{font-weight:500;color:var(--ink-3)}
+input,select,textarea{width:100%;font:16px Anuphan,system-ui;padding:11px 12px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
+input[aria-invalid=true]{border-color:var(--bad)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.types{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:4px}
+.chip{border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:10px 6px;font:700 14.5px Anuphan;color:var(--ink-2);cursor:pointer;text-align:center}
+.chip[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin:0 -4px;scrollbar-width:thin}
+.tabs button{flex:none;border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font:700 14.5px Anuphan;color:var(--ink-2);cursor:pointer;white-space:nowrap}
+.tabs button[aria-selected=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.tool{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:12px}
+.hint{font-size:13.5px;color:var(--ink-3);margin-top:4px}
+.msg{font-size:13.5px;margin-top:4px}
+.msg.bad{color:var(--bad)}.msg.warn{color:var(--warn)}.msg.ok{color:var(--good)}
+.svc{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.3fr) 62px 78px 34px;gap:6px;align-items:center;margin-top:6px}
+.svc input{padding:9px 8px;font-size:15px}
+.svc .x{border:0;background:none;color:var(--ink-3);font-size:22px;cursor:pointer;line-height:1}
+.svchead{font:600 12.5px Anuphan;color:var(--ink-3);margin-top:10px}
+.add{margin-top:10px;border:1.5px dashed var(--line);background:#fff;border-radius:12px;padding:9px;width:100%;font:700 14.5px Anuphan;color:var(--accent);cursor:pointer}
+.tpls{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.tpl{display:flex;align-items:center;gap:6px;border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px 6px 6px;font:600 14px Anuphan;cursor:pointer;color:var(--ink-2)}
+.tpl i{width:22px;height:22px;border-radius:50%;display:block;border:1px solid rgba(0,0,0,.12)}
+.tpl[aria-pressed=true]{border-color:var(--ink);color:var(--ink)}
+figure.preview{background:#EFEAE4;border-radius:16px;padding:12px;display:flex;justify-content:center}
+figure.preview canvas{width:100%;max-width:420px;height:auto;display:block;border-radius:8px;box-shadow:0 6px 22px rgba(20,17,15,.14);background:#fff}
+.qrto{font-size:13.5px;color:var(--ink-2);word-break:break-all;margin-top:8px}
+.qrto b{color:var(--ink)}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.btn{display:block;text-align:center;background:var(--accent);color:#fff;font:700 16px Anuphan;border:0;border-radius:999px;padding:13px;text-decoration:none;cursor:pointer}
+.btn.soft{background:var(--accent-soft);color:var(--accent)}
+.btn[aria-disabled=true],.btn:disabled{opacity:.45;pointer-events:none}
+.out{font:800 30px/1.2 Anuphan;margin:8px 0 2px}
+.out.neg{color:var(--bad)}
+.formula{background:#F7F5F2;border-radius:12px;padding:12px;font-size:14.5px;margin-top:10px}
+.formula div{display:flex;justify-content:space-between;gap:10px;padding:2px 0}
+.formula div.sum{border-top:2px solid var(--ink);margin-top:4px;padding-top:6px;font-weight:800}
+.consent{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:14.5px;color:var(--ink-2)}
+.consent input{width:20px;height:20px;flex:none;margin-top:2px;accent-color:var(--accent)}
+.note{background:var(--warn-soft);color:var(--warn);border-radius:12px;padding:10px 12px;font-size:13.5px;margin-top:10px}
+.cta li{list-style:none;padding:6px 0;font-size:15px}
+.foot{color:var(--ink-3);font-size:12.5px;text-align:center}
+.linkbtn{border:0;background:none;color:var(--ink-3);text-decoration:underline;font:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,.chip:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (min-width:900px){
+  .wrap{padding:24px 24px 80px}
+  .tool{grid-template-columns:minmax(0,1fr) 440px;align-items:start}
+  figure.preview{position:sticky;top:16px}
+  .types{grid-template-columns:repeat(6,1fr)}
+}
+@media (max-width:380px){.svc{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 54px 70px 28px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="top"><a href="../../"><img src="../../../brand/bookease-logo.svg" alt="bookease"></a><span>ชุดเปิดร้านฟรี</span></header>
+  <div class="title">
+    <h1>ชุดเปิดร้านฟรี 6 อย่าง กรอกข้อมูลครั้งเดียว</h1>
+    <p>เมนูราคาไทย–อังกฤษ · ป้ายโปรโมชั่น · QR ขอรีวิว · QR แอดไลน์ · หน้าร้านออนไลน์ · คำนวณค่าเช่า — ฟรี ไม่ต้องสมัคร ข้อมูลเก็บในเครื่องนี้เท่านั้น</p>
+  </div>
+
+  <section class="card" id="basics">
+    <p class="step">1 · ข้อมูลร้าน (ใช้ร่วมกันทั้ง 6 อย่าง)</p>
+    <div class="types" role="group" aria-label="ประเภทร้าน" id="types"></div>
+    <label for="f-name">ชื่อร้าน</label>
+    <input id="f-name" data-k="name" maxlength="60" placeholder="เช่น สบายใจ นวดไทย" autocomplete="organization">
+    <div class="grid2">
+      <div><label for="f-nameEn">ชื่อภาษาอังกฤษ <small>(ไม่บังคับ)</small></label><input id="f-nameEn" data-k="nameEn" maxlength="60" placeholder="Sabaijai Thai Massage"></div>
+      <div><label for="f-phone">เบอร์โทรร้าน</label><input id="f-phone" data-k="phone" maxlength="20" inputmode="tel" placeholder="08x-xxx-xxxx"></div>
+    </div>
+    <div class="grid2">
+      <div><label for="f-hours">เวลาเปิด</label><input id="f-hours" data-k="hours" maxlength="60" placeholder="ทุกวัน 10:00–22:00"></div>
+      <div><label for="f-address">ที่ตั้ง <small>(ไม่บังคับ)</small></label><input id="f-address" data-k="address" maxlength="140" placeholder="ซอยสุขุมวิท 23"></div>
+    </div>
+  </section>
+
+  <section class="card" id="tools">
+    <p class="step">2 · เลือกสิ่งที่อยากได้ แล้วกดบันทึกรูป</p>
+    <div class="tabs" role="tablist" aria-label="เครื่องมือ" id="tabs"></div>
+    <div class="tool">
+      <div>
+        <!-- 1 menu -->
+        <div data-panel="menu">
+          <h2>เมนูราคาไทย–อังกฤษ</h2>
+          <p class="hint">ชื่ออังกฤษแปลให้อัตโนมัติจากคำศัพท์ร้าน แก้เองได้ทุกช่อง ถ้าช่องอังกฤษว่าง แปลว่าคำนั้นไม่อยู่ในคลังคำ ช่วยพิมพ์เอง</p>
+          <div class="svc svchead" aria-hidden="true"><span>บริการ (ไทย)</span><span>English</span><span>นาที</span><span>ราคา ฿</span><span></span></div>
+          <div id="svcs"></div>
+          <button class="add" type="button" id="addsvc">+ เพิ่มบริการ</button>
+        </div>
+        <!-- 2 promo -->
+        <div data-panel="promo" hidden>
+          <h2>ป้ายโปรโมชั่น</h2>
+          <label for="f-ptitle">โปรของร้าน</label><input id="f-ptitle" data-k="promo.title" maxlength="60" placeholder="เช่น ลด 20% ทุกบริการ">
+          <label for="f-pdetail">รายละเอียด <small>(ไม่บังคับ)</small></label><input id="f-pdetail" data-k="promo.detail" maxlength="140" placeholder="เช่น เฉพาะวันจันทร์–พฤหัส ก่อน 17:00">
+          <label for="f-puntil">ถึงวันที่ <small>(ไม่บังคับ)</small></label><input id="f-puntil" data-k="promo.until" maxlength="40" placeholder="31 ม.ค. 2570">
+          <p class="hint">ถ้าใส่ลิงก์ LINE ในแท็บ “QR แอดไลน์” ป้ายจะมี QR จองคิวให้ด้วย</p>
+        </div>
+        <!-- 3 review -->
+        <div data-panel="review" hidden>
+          <h2>QR ขอรีวิว Google</h2>
+          <label for="f-review">ลิงก์ขอรีวิวของร้าน</label>
+          <input id="f-review" data-k="reviewUrl" data-url="review" inputmode="url" placeholder="https://g.page/r/…/review">
+          <p class="msg" id="m-review" aria-live="polite"></p>
+          <p class="hint">หาได้จาก Google Business Profile ของร้าน → “ขอรีวิว” (Ask for reviews) → คัดลอกลิงก์ QR จะพาไปที่ลิงก์นี้ตรงตัว ไม่ผ่านเว็บเรา</p>
+        </div>
+        <!-- 4 line -->
+        <div data-panel="line" hidden>
+          <h2>QR แอดไลน์ร้าน</h2>
+          <label for="f-line">ลิงก์ LINE ของร้าน หรือ LINE ID ที่ขึ้นต้นด้วย @</label>
+          <input id="f-line" data-k="lineUrl" data-url="line" inputmode="url" placeholder="https://lin.ee/xxxx หรือ @ชื่อร้าน">
+          <p class="msg" id="m-line" aria-live="polite"></p>
+          <p class="hint">ใน LINE Official Account: หน้าหลัก → เพิ่มเพื่อน → คัดลอก URL</p>
+        </div>
+        <!-- 5 site -->
+        <div data-panel="site" hidden>
+          <h2>หน้าร้านออนไลน์ฟรี</h2>
+          <p class="hint">ตัวอย่างหน้าร้านจากข้อมูลที่กรอก (ชื่อ ปุ่มโทร/LINE/แผนที่ บริการ เวลาเปิด) บันทึกเป็นรูปไว้ส่งต่อได้ทันที</p>
+          <label for="f-map">ลิงก์ Google Maps ของร้าน <small>(ไม่บังคับ)</small></label>
+          <input id="f-map" data-k="mapUrl" data-url="map" inputmode="url" placeholder="https://maps.app.goo.gl/…">
+          <p class="msg" id="m-map" aria-live="polite"></p>
+          <p class="hint" id="site-google"></p>
+          <h2 style="margin-top:16px">อยากให้หน้าร้านขึ้นออนไลน์จริง</h2>
+          <p class="hint">หน้าร้านจริงทำโดยทีม BookEase บนระบบหน้าร้านเดิม (ยังไม่มีปุ่มเผยแพร่อัตโนมัติ) ข้อมูลจะถูกส่งเมื่อคุณติ๊กยินยอมและกดส่งใน LINE เองเท่านั้น</p>
+          <label class="consent"><input type="checkbox" id="consent"> <span>ฉันยินยอมส่งข้อมูลร้านด้านบน (ชื่อ เบอร์ร้าน เวลา บริการ ลิงก์) ให้ทีม BookEase ทาง LINE @bookease เพื่อทำหน้าร้าน</span></label>
+          <a class="btn" id="send" aria-disabled="true" target="_blank" rel="noopener">ส่งให้ทีม BookEase ทาง LINE</a>
+        </div>
+        <!-- 6 rent -->
+        <div data-panel="rent" hidden>
+          <h2>เครื่องคำนวณค่าเช่าที่จ่ายไหว</h2>
+          <p class="hint">กรอกตัวเลขที่คาดไว้ต่อเดือน (ตัวเลขของคุณเอง ไม่มีค่าตั้งต้นจากเรา ยกเว้นวันเปิดและ % ที่แก้ได้)</p>
+          <div class="grid2">
+            <div><label for="r-cust">ลูกค้าต่อวัน (คน)</label><input id="r-cust" data-k="rent.customersPerDay" inputmode="decimal" placeholder="เช่น 8"></div>
+            <div><label for="r-price">ราคาเฉลี่ยต่อคน (฿)</label><input id="r-price" data-k="rent.avgPrice" inputmode="decimal" placeholder="เช่น 350"></div>
+            <div><label for="r-days">เปิดกี่วันต่อเดือน</label><input id="r-days" data-k="rent.daysPerMonth" inputmode="numeric"></div>
+            <div><label for="r-var">ต้นทุนผันแปร (% ของรายได้)</label><input id="r-var" data-k="rent.variablePct" inputmode="decimal"></div>
+            <div><label for="r-fixed">ค่าใช้จ่ายคงที่อื่น/เดือน (฿)</label><input id="r-fixed" data-k="rent.fixedOther" inputmode="decimal" placeholder="เงินเดือน น้ำไฟ เน็ต"></div>
+            <div><label for="r-target">กำไรเป้าหมาย/เงินสำรอง (฿)</label><input id="r-target" data-k="rent.targetProfit" inputmode="decimal" placeholder="เช่น 10000"></div>
+          </div>
+          <button class="add" type="button" id="useavg" hidden></button>
+          <p class="out" id="r-out" aria-live="polite"></p>
+          <div class="formula" id="r-formula"></div>
+          <p class="hint">สูตร: ค่าเช่าที่จ่ายได้ = รายได้ − ต้นทุนผันแปร − ค่าใช้จ่ายคงที่อื่น − กำไรเป้าหมาย/เงินสำรอง · รายได้ = ลูกค้าต่อวัน × ราคาเฉลี่ย × วันที่เปิด · ต้นทุนผันแปร = รายได้ × %</p>
+          <p class="note">ผลนี้เป็นการประมาณจากตัวเลขที่คุณกรอก ไม่ใช่การรับประกันว่าทำเลจะคุ้มค่า ยังไม่รวมภาษี ค่าตกแต่ง และเงินลงทุนเริ่มต้น</p>
+        </div>
+
+        <label>แบบ (เปลี่ยนได้ทุกเมื่อ)</label>
+        <div class="tpls" id="tpls" role="group" aria-label="แบบ"></div>
+      </div>
+
+      <div>
+        <figure class="preview"><canvas id="out" role="img" aria-label="ตัวอย่างที่จะบันทึก"></canvas></figure>
+        <p class="qrto" id="qrto" hidden></p>
+        <div class="btns"><button class="btn" type="button" id="png">บันทึกรูป PNG</button><button class="btn soft" type="button" id="pdf">บันทึก PDF</button></div>
+        <p class="msg" id="m-export" aria-live="polite"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card cta" id="next">
+    <p class="step">3 · อยากให้ลูกค้าหาร้านเจอมากขึ้น</p>
+    <h2>ตรวจฟรีว่าลูกค้าหาร้านคุณเจอใน Google Maps ไหม</h2>
+    <p class="hint">Shop Radar ตรวจอันดับร้านจากคำค้นจริงรอบร้าน ฟรี ไม่ต้องสมัคร แล้วได้ตัวอย่างเว็บร้านจากข้อมูล Google ของร้านคุณ</p>
+    <a class="btn" href="../../" id="radar">ตรวจร้านฟรีที่ Shop Radar</a>
+    <a class="btn soft" id="offer" hidden>ดูแพ็กเกจดูแลร้านของร้านคุณ</a>
+    <p class="hint" style="margin-top:12px">ถ้าอยากให้ทีมช่วยดูแลต่อ: บริการโปรโมทร้าน Basic 1,290 · Standard 2,490 · Premium 3,490 บาท/เดือน (ไม่รวม VAT) ไม่ผูกมัด ยกเลิกได้ทุกเมื่อ · ไม่รับประกันจำนวนลูกค้า</p>
+    <a class="btn soft" target="_blank" rel="noopener" id="ask" href="https://line.me/R/oaMessage/@bookease/?%E0%B8%AA%E0%B8%99%E0%B9%83%E0%B8%88%E0%B8%9A%E0%B8%A3%E0%B8%B4%E0%B8%81%E0%B8%B2%E0%B8%A3%E0%B9%82%E0%B8%9B%E0%B8%A3%E0%B9%82%E0%B8%A1%E0%B8%97%E0%B8%A3%E0%B9%89%E0%B8%B2%E0%B8%99%20(%E0%B8%88%E0%B8%B2%E0%B8%81%E0%B8%8A%E0%B8%B8%E0%B8%94%E0%B9%80%E0%B8%9B%E0%B8%B4%E0%B8%94%E0%B8%A3%E0%B9%89%E0%B8%B2%E0%B8%99%E0%B8%9F%E0%B8%A3%E0%B8%B5)">ถามทีมทาง LINE @bookease</a>
+  </section>
+
+  <p class="foot">ข้อมูลที่กรอกเก็บในเบราว์เซอร์เครื่องนี้เท่านั้น ไม่ส่งขึ้นเซิร์ฟเวอร์ · <button class="linkbtn" type="button" id="forget">ลบข้อมูลในเครื่องนี้</button><br>bookease · LINE @bookease</p>
+</main>
+<script src="../../track.js?v=20261130a" data-product="bookease" data-page="starter-kit"></script>
+<script src="../vendor/qrcode-generator-2.0.4.js"></script>
+<script src="../engine.js?v=20261207a"></script>
+<script>
+(function () {
+  'use strict';
+  const K = window.ShopKit;
+  const $ = (id) => document.getElementById(id);
+  const TOOLS = [['menu', 'เมนูราคา'], ['promo', 'ป้ายโปร'], ['review', 'QR รีวิว'], ['line', 'QR ไลน์'], ['site', 'หน้าร้าน'], ['rent', 'ค่าเช่า']];
+  const track = (name, p) => { if (window.radarTrack) window.radarTrack(name, p); };
+  let D = K.load() || K.blank('massage');
+  let tool = TOOLS.some((t) => t[0] === location.hash.slice(1)) ? location.hash.slice(1) : 'menu';
+  const el = (tag, attrs, txt) => { const e = document.createElement(tag); Object.entries(attrs || {}).forEach(([k, v]) => e.setAttribute(k, v)); if (txt != null) e.textContent = txt; return e; };
+
+  // the data every tool draws from: English names filled from the glossary where the owner left them empty
+  const view = () => Object.assign({}, D, { services: D.services.map((s) => Object.assign({}, s, { en: s.en || K.translate(s.th, D.type) })) });
+
+  // ---------- inputs ⇄ D ----------
+  const get = (path) => path.split('.').reduce((o, k) => (o == null ? '' : o[k]), D);
+  const raw = {}; // what the owner typed in link fields (kept, so an invalid link is not wiped while typing)
+  function fill() {
+    document.querySelectorAll('[data-k]').forEach((i) => { const v = get(i.dataset.k); i.value = raw[i.dataset.k] != null ? raw[i.dataset.k] : v == null ? '' : v; });
+    $('consent').checked = false;
+    drawTypes(); drawTemplates(); drawServices(); checkLinks();
+  }
+  function onInput(e) {
+    const i = e.target; if (!i.dataset || !i.dataset.k) return;
+    const path = i.dataset.k.split('.'), next = JSON.parse(JSON.stringify(D));
+    let o = next; for (let k = 0; k < path.length - 1; k++) o = o[path[k]];
+    o[path[path.length - 1]] = i.value;
+    if (i.dataset.url) raw[i.dataset.k] = i.value;
+    D = K.clean(next); K.store(D); checkLinks(); later();
+  }
+  document.addEventListener('input', onInput);
+
+  function checkLinks() {
+    const show = (id, inputId, typed, val, okText, warnText) => {
+      const m = $(id), inp = $(inputId);
+      m.className = 'msg'; m.textContent = ''; inp.removeAttribute('aria-invalid');
+      if (!String(typed || '').trim()) return;
+      if (!val) { m.className = 'msg bad'; m.textContent = 'ลิงก์ไม่ถูกต้อง ต้องขึ้นต้นด้วย https://'; inp.setAttribute('aria-invalid', 'true'); return; }
+      if (warnText) { m.className = 'msg warn'; m.textContent = warnText; return; }
+      m.className = 'msg ok'; m.textContent = okText;
+    };
+    const tr = raw.reviewUrl != null ? raw.reviewUrl : D.reviewUrl, tl = raw.lineUrl != null ? raw.lineUrl : D.lineUrl, tm = raw.mapUrl != null ? raw.mapUrl : D.mapUrl;
+    show('m-review', 'f-review', tr, D.reviewUrl, 'ใช้ลิงก์นี้ได้', D.reviewUrl && !K.looksGoogleReview(D.reviewUrl) ? 'ลิงก์นี้ไม่ใช่ของ Google ตรวจอีกครั้งว่าเป็นลิงก์ขอรีวิวของร้าน' : '');
+    show('m-line', 'f-line', tl, D.lineUrl, D.lineUrl && D.lineUrl !== String(tl).trim() ? `QR จะพาไปที่ ${D.lineUrl}` : 'ใช้ลิงก์นี้ได้', D.lineUrl && !K.looksLine(D.lineUrl) ? 'ลิงก์นี้ไม่ใช่ของ LINE ตรวจอีกครั้ง' : '');
+    show('m-map', 'f-map', tm, D.mapUrl, 'ใช้ลิงก์นี้ได้', '');
+    // the existing BookEase site + offer pages need the shop's Google place id
+    const pid = K.placeIdOf(D.mapUrl), g = $('site-google');
+    g.textContent = '';
+    if (pid) {
+      g.append('พบรหัสร้านใน Google แล้ว: ');
+      g.append(el('a', { href: `../../site/?p=${encodeURIComponent(pid)}`, target: '_blank', rel: 'noopener' }, 'ดูหน้าร้านที่ทำจากข้อมูล Google ของร้านคุณ →'));
+      $('offer').href = `../../offer/?p=${encodeURIComponent(pid)}`; $('offer').hidden = false;
+    } else {
+      g.append('มีร้านใน Google Maps แล้ว? ');
+      g.append(el('a', { href: '../../' }, 'ค้นร้านใน Shop Radar ฟรี'));
+      g.append(' แล้วจะได้ตัวอย่างเว็บร้านจากข้อมูล Google ของร้านจริง');
+      $('offer').hidden = true; $('offer').removeAttribute('href');
+    }
+    sendLink();
+  }
+
+  function drawTypes() {
+    const box = $('types'); box.textContent = '';
+    Object.entries(K.TYPES).forEach(([id, t]) => {
+      const b = el('button', { type: 'button', class: 'chip', 'data-type': id, 'aria-pressed': String(D.type === id) }, `${t.icon} ${t.th.replace('ร้าน', '')}`);
+      b.addEventListener('click', () => setType(id));
+      box.append(b);
+    });
+  }
+  function setType(id) {
+    if (id === D.type) return;
+    const old = K.TYPES[D.type].services.map((s) => s[0]).join('|');
+    const untouched = D.services.map((s) => s.th).join('|') === old && D.services.every((s) => s.price === '' && !s.en);
+    const next = Object.assign({}, D, { type: id, template: K.TYPES[id].templates[0].id });
+    if (untouched) next.services = K.blank(id).services;
+    D = K.clean(next); K.store(D); fill(); later();
+  }
+  function drawTemplates() {
+    const box = $('tpls'); box.textContent = '';
+    K.TYPES[D.type].templates.forEach((t) => {
+      const b = el('button', { type: 'button', class: 'tpl', 'data-tpl': t.id, 'aria-pressed': String(D.template === t.id) });
+      const dot = el('i'); dot.style.background = `linear-gradient(135deg, ${t.bg} 50%, ${t.accent} 50%)`;
+      b.append(dot, t.name);
+      b.addEventListener('click', () => { D = K.clean(Object.assign({}, D, { template: t.id })); K.store(D); drawTemplates(); later(); });
+      box.append(b);
+    });
+  }
+
+  // ---------- services ----------
+  function drawServices() {
+    const box = $('svcs'); box.textContent = '';
+    D.services.forEach((s, i) => {
+      const row = el('div', { class: 'svc', 'data-row': String(i) });
+      const th = el('input', { maxlength: '40', 'aria-label': `บริการ ${i + 1} ภาษาไทย`, 'data-f': 'th' }); th.value = s.th;
+      const auto = K.translate(s.th, D.type);
+      const en = el('input', { maxlength: '50', 'aria-label': `บริการ ${i + 1} ภาษาอังกฤษ`, 'data-f': 'en', placeholder: auto || 'พิมพ์ชื่ออังกฤษ' }); en.value = s.en;
+      const mins = el('input', { inputmode: 'numeric', 'aria-label': `บริการ ${i + 1} นาที`, 'data-f': 'mins' }); mins.value = s.mins;
+      const price = el('input', { inputmode: 'decimal', 'aria-label': `บริการ ${i + 1} ราคา`, 'data-f': 'price', placeholder: '฿' }); price.value = s.price;
+      const x = el('button', { type: 'button', class: 'x', 'aria-label': `ลบบริการ ${i + 1}` }, '×');
+      x.addEventListener('click', () => { D.services.splice(i, 1); D = K.clean(D); K.store(D); drawServices(); later(); });
+      row.append(th, en, mins, price, x);
+      row.addEventListener('input', (e) => {
+        e.stopPropagation();
+        const f = e.target.dataset.f; if (!f) return;
+        const next = JSON.parse(JSON.stringify(D)); next.services[i][f] = e.target.value;
+        D = K.clean(next); K.store(D);
+        if (f === 'th') en.placeholder = K.translate(D.services[i].th, D.type) || 'พิมพ์ชื่ออังกฤษ';
+        later();
+      });
+      box.append(row);
+    });
+    $('addsvc').hidden = D.services.length >= 20;
+  }
+  $('addsvc').addEventListener('click', () => { D.services.push({ th: '', en: '', mins: '', price: '' }); D = K.clean(D); K.store(D); drawServices(); const r = $('svcs').lastElementChild; if (r) r.querySelector('input').focus(); });
+
+  // ---------- tabs ----------
+  function drawTabs() {
+    const box = $('tabs'); box.textContent = '';
+    TOOLS.forEach(([id, name]) => {
+      const b = el('button', { type: 'button', role: 'tab', 'data-tool': id, 'aria-selected': String(tool === id) }, name);
+      b.addEventListener('click', () => setTool(id));
+      box.append(b);
+    });
+  }
+  function setTool(id) {
+    tool = id; history.replaceState(null, '', '#' + id);
+    document.querySelectorAll('[data-panel]').forEach((p) => { p.hidden = p.dataset.panel !== id; });
+    drawTabs(); render();
+  }
+
+  // ---------- consented send (LINE, the existing BookEase channel) ----------
+  function sendLink() {
+    const a = $('send'), ok = $('consent').checked && !!D.name;
+    a.setAttribute('aria-disabled', String(!ok));
+    if (ok) a.href = `https://line.me/R/oaMessage/@bookease/?${encodeURIComponent(K.summary(view()))}`; else a.removeAttribute('href');
+  }
+  $('consent').addEventListener('change', sendLink);
+  $('send').addEventListener('click', (e) => { if ($('send').getAttribute('aria-disabled') === 'true') { e.preventDefault(); return; } track('starter_kit_send', { tool: 'site', shop_type: D.type }); });
+
+  // ---------- rent ----------
+  function rentUi() {
+    const r = K.rent(D.rent), m = K.money;
+    $('r-out').className = 'out' + (r.afford < 0 ? ' neg' : '');
+    $('r-out').textContent = r.revenue ? (r.afford >= 0 ? `จ่ายค่าเช่าได้ไม่เกิน ${m(r.afford)} บาท/เดือน` : `ยังไม่พอจ่ายค่าเช่า ขาด ${m(-r.afford)} บาท/เดือน`) : 'กรอกลูกค้าต่อวันและราคาเฉลี่ยก่อน';
+    const f = $('r-formula'); f.textContent = '';
+    [['รายได้', r.revenue], ['− ต้นทุนผันแปร', r.variable], ['− ค่าใช้จ่ายคงที่อื่น', r.fixedOther], ['− กำไรเป้าหมาย/เงินสำรอง', r.targetProfit], ['= ค่าเช่าที่จ่ายได้', r.afford]].forEach(([k, v], i) => {
+      const row = el('div', i === 4 ? { class: 'sum' } : {}); row.append(el('span', {}, k), el('b', {}, m(v))); f.append(row);
+    });
+    const priced = D.services.filter((s) => s.price !== '');
+    const avg = priced.length ? Math.round(priced.reduce((a, s) => a + Number(s.price), 0) / priced.length) : 0;
+    $('useavg').hidden = !avg || Number(D.rent.avgPrice) === avg;
+    $('useavg').textContent = `ใช้ราคาเฉลี่ยจากเมนู (฿${avg.toLocaleString('en-US')})`;
+    $('useavg').dataset.avg = String(avg);
+  }
+  $('useavg').addEventListener('click', () => { D.rent.avgPrice = Number($('useavg').dataset.avg); D = K.clean(D); K.store(D); $('r-price').value = D.rent.avgPrice; later(); });
+
+  // ---------- draw + export ----------
+  let timer = 0;
+  function later() { clearTimeout(timer); timer = setTimeout(render, 120); }
+  function render() {
+    const v = view();
+    try { K.render($('out'), tool, v); $('m-export').textContent = ''; }
+    catch (e) { console.error('[starter] render', tool, e); $('m-export').className = 'msg bad'; $('m-export').textContent = 'วาดตัวอย่างไม่สำเร็จ ลองเปลี่ยนข้อความแล้วลองใหม่'; }
+    const link = tool === 'review' ? v.reviewUrl : tool === 'line' ? v.lineUrl : '';
+    $('qrto').hidden = !(tool === 'review' || tool === 'line');
+    $('qrto').textContent = '';
+    if (link) $('qrto').append('QR นี้พาไปที่: ', el('b', {}, link));
+    else $('qrto').append('ใส่ลิงก์ก่อน QR จึงจะขึ้น');
+    const needs = (tool === 'review' && !v.reviewUrl) || (tool === 'line' && !v.lineUrl);
+    $('png').disabled = needs; $('pdf').disabled = needs;
+    if (tool === 'rent') rentUi();
+    if (tool === 'site') sendLink();
+    document.body.dataset.rendered = String(Date.now());
+  }
+  async function exportAs(format) {
+    const m = $('m-export');
+    try {
+      render();
+      const blob = await K.exportFile($('out'), tool, format);
+      const n = new Date(), day = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
+      K.save(blob, `bookease-${tool}-${day}.${format}`);
+      m.className = 'msg ok'; m.textContent = format === 'pdf' ? 'บันทึก PDF แล้ว' : 'บันทึกรูปแล้ว';
+      track('starter_kit_export', { tool, format, shop_type: D.type });
+    } catch (e) {
+      console.error('[starter] export', tool, format, e);
+      m.className = 'msg bad'; m.textContent = 'บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง';
+    }
+  }
+  $('png').addEventListener('click', () => exportAs('png'));
+  $('pdf').addEventListener('click', () => exportAs('pdf'));
+  $('forget').addEventListener('click', () => { K.forget(); Object.keys(raw).forEach((k) => delete raw[k]); D = K.blank(D.type); fill(); render(); });
+  window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (TOOLS.some((t) => t[0] === h) && h !== tool) setTool(h); });
+
+  fill(); drawTabs(); setTool(tool);
+  K.fontsReady().then((ok) => { if (!ok) console.error('[starter] web font not ready, drawing with fallback font'); render(); document.body.dataset.ready = '1'; });
+})();
+</script>
+</body>
+</html>

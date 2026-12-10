@@ -7,3 +7,6 @@ cf-worker-maps-report/.sandbox-last.json
 
 node_modules/
 .wrangler/
+
+# Starter kit QA exports (tools/test-starter-kit.mjs); the text result is committed
+tools/test-output/

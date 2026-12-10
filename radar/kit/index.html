@@ -92,7 +92,14 @@ function ladder(r, max) {
 }
 
 async function load() {
-  if (!/^[A-Za-z0-9_-]{10,200}$/.test(P)) { $('app').innerHTML = '<p class="err">ไม่พบร้าน</p>'; return; }
+  // No shop in the link (a visitor, not a sales visit): send them to the free self-serve kit instead of a dead end.
+  if (!/^[A-Za-z0-9_-]{10,200}$/.test(P)) {
+    $('app').innerHTML = `<header class="top"><img src="../../brand/bookease-logo.svg" alt="bookease"><span>ชุดของร้าน</span></header>
+    <section class="card"><p class="step">ลิงก์นี้ไม่มีรหัสร้าน</p><h2>ทำของใช้ร้านเองได้ฟรี</h2>
+      <p class="lead">กรอกข้อมูลร้านครั้งเดียว ได้เมนูราคาไทย–อังกฤษ ป้ายโปรโมชั่น QR ขอรีวิว QR แอดไลน์ หน้าร้านออนไลน์ และคำนวณค่าเช่า ไม่ต้องสมัคร</p>
+      <a class="btn" href="starter/">เปิดชุดเปิดร้านฟรี</a><a class="btn soft" href="../">ตรวจร้านฟรีที่ Shop Radar</a></section>`;
+    return;
+  }
   const q = new URLSearchParams({ p: P }); if (CAT) q.set('c', CAT); if (AREA) q.set('a', AREA);
   let R = null;
   const v = await fetch(`${API}/view?${q}`);

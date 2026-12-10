@@ -1,0 +1,117 @@
+Free Shop Starter Kit QA · 2026-12-06T18:45:56.434Z · http://127.0.0.1:59045
+
+== mobile-390 ==
+PASS  mobile-390 massage: one shared record saved in this browser  · 4 services, template m1
+PASS  mobile-390 massage menu: no sideways scroll  · overflow 0px
+PASS  mobile-390 massage menu: PNG export  · bookease-menu-2026-12-07.png 1240×1754 167 KB
+PASS  mobile-390 massage menu: PDF export  · bookease-menu-2026-12-07.pdf page 419.53×595.28 pt, image 1240×1754 127 KB
+PASS  mobile-390 massage promo: no sideways scroll  · overflow 0px
+PASS  mobile-390 massage promo: PNG export  · bookease-promo-2026-12-07.png 1240×1754 129 KB
+PASS  mobile-390 massage promo: PDF export  · bookease-promo-2026-12-07.pdf page 419.53×595.28 pt, image 1240×1754 116 KB
+PASS  mobile-390 massage promo: QR in PNG decodes to the exact link  · got https://lin.ee/AbC123x
+PASS  mobile-390 massage promo: QR in PDF decodes to the exact link  · got https://lin.ee/AbC123x
+PASS  mobile-390 massage review: no sideways scroll  · overflow 0px
+PASS  mobile-390 massage review: PNG export  · bookease-review-2026-12-07.png 1240×1754 116 KB
+PASS  mobile-390 massage review: PDF export  · bookease-review-2026-12-07.pdf page 419.53×595.28 pt, image 1240×1754 133 KB
+PASS  mobile-390 massage review: QR in PNG decodes to the exact link  · got https://g.page/r/CdEf1234567890AB/review
+PASS  mobile-390 massage review: QR in PDF decodes to the exact link  · got https://g.page/r/CdEf1234567890AB/review
+PASS  mobile-390 massage line: no sideways scroll  · overflow 0px
+PASS  mobile-390 massage line: PNG export  · bookease-line-2026-12-07.png 1240×1754 105 KB
+PASS  mobile-390 massage line: PDF export  · bookease-line-2026-12-07.pdf page 419.53×595.28 pt, image 1240×1754 112 KB
+PASS  mobile-390 massage line: QR in PNG decodes to the exact link  · got https://lin.ee/AbC123x
+PASS  mobile-390 massage line: QR in PDF decodes to the exact link  · got https://lin.ee/AbC123x
+PASS  mobile-390 massage site: no sideways scroll  · overflow 0px
+PASS  mobile-390 massage site: PNG export  · bookease-site-2026-12-07.png 1080×1920 752 KB
+PASS  mobile-390 massage site: PDF export  · bookease-site-2026-12-07.pdf page 300×533.33 pt, image 1080×1920 153 KB
+PASS  mobile-390 massage site: links to the existing BookEase site flow  · ../../
+PASS  mobile-390 massage site: send to BookEase only after consent  · before true, after false
+PASS  mobile-390 massage rent: no sideways scroll  · overflow 0px
+PASS  mobile-390 massage rent: PNG export  · bookease-rent-2026-12-07.png 1240×1754 196 KB
+PASS  mobile-390 massage rent: PDF export  · bookease-rent-2026-12-07.pdf page 419.53×595.28 pt, image 1240×1754 165 KB
+PASS  mobile-390 nail: one shared record saved in this browser  · 5 services, template n1
+PASS  mobile-390 nail menu: no sideways scroll  · overflow 0px
+PASS  mobile-390 nail menu: PNG export  · bookease-menu-2026-12-07.png 1240×1754 163 KB
+PASS  mobile-390 nail menu: PDF export  · bookease-menu-2026-12-07.pdf page 419.53×595.28 pt, image 1240×1754 125 KB
+PASS  mobile-390 nail promo: no sideways scroll  · overflow 0px
+PASS  mobile-390 nail promo: PNG export  · bookease-promo-2026-12-07.png 1240×1754 113 KB
+PASS  mobile-390 nail promo: PDF export  · bookease-promo-2026-12-07.pdf page 419.53×595.28 pt, image 1240×1754 92 KB
+PASS  mobile-390 nail promo: QR in PNG decodes to the exact link  · got https://line.me/R/ti/p/@nailbyploy
+PASS  mobile-390 nail promo: QR in PDF decodes to the exact link  · got https://line.me/R/ti/p/@nailbyploy
+PASS  mobile-390 nail review: no sideways scroll  · overflow 0px
+PASS  mobile-390 nail review: PNG export  · bookease-review-2026-12-07.png 1240×1754 122 KB
+PASS  mobile-390 nail review: PDF export  · bookease-review-2026-12-07.pdf page 419.53×595.28 pt, image 1240×1754 148 KB
+PASS  mobile-390 nail review: QR in PNG decodes to the exact link  · got https://search.google.com/local/writereview?placeid=ChIJPxz0o_iZ4jARqOODkDRBYCw
+PASS  mobile-390 nail review: QR in PDF decodes to the exact link  · got https://search.google.com/local/writereview?placeid=ChIJPxz0o_iZ4jARqOODkDRBYCw
+PASS  mobile-390 nail line: no sideways scroll  · overflow 0px
+PASS  mobile-390 nail line: PNG export  · bookease-line-2026-12-07.png 1240×1754 105 KB
+PASS  mobile-390 nail line: PDF export  · bookease-line-2026-12-07.pdf page 419.53×595.28 pt, image 1240×1754 128 KB
+PASS  mobile-390 nail line: QR in PNG decodes to the exact link  · got https://line.me/R/ti/p/@nailbyploy
+PASS  mobile-390 nail line: QR in PDF decodes to the exact link  · got https://line.me/R/ti/p/@nailbyploy
+PASS  mobile-390 nail site: no sideways scroll  · overflow 0px
+PASS  mobile-390 nail site: PNG export  · bookease-site-2026-12-07.png 1080×1920 810 KB
+PASS  mobile-390 nail site: PDF export  · bookease-site-2026-12-07.pdf page 300×533.33 pt, image 1080×1920 156 KB
+PASS  mobile-390 nail site: links to the existing BookEase site flow  · ../../site/?p=ChIJPxz0o_iZ4jARqOODkDRBYCw
+PASS  mobile-390 nail site: send to BookEase only after consent  · before true, after false
+PASS  mobile-390 nail rent: no sideways scroll  · overflow 0px
+PASS  mobile-390 nail rent: PNG export  · bookease-rent-2026-12-07.png 1240×1754 200 KB
+PASS  mobile-390 nail rent: PDF export  · bookease-rent-2026-12-07.pdf page 419.53×595.28 pt, image 1240×1754 169 KB
+PASS  rent formula: 10×400×26=104,000 − 41,600 − 30,000 − 10,000  · want 22400, got 22400
+PASS  rent formula: 6×250×30=45,000 − 15,750 − 20,000 − 5,000  · want 4250, got 4250
+PASS  rent formula: 4×300×25=30,000 − 15,000 − 18,000 − 3,000 (short)  · want -6000, got -6000
+PASS  rent form shows case 1 result  · จ่ายค่าเช่าได้ไม่เกิน 22,400 บาท/เดือน
+PASS  rent form shows a shortfall as a shortfall (case 3)  · ยังไม่พอจ่ายค่าเช่า ขาด 6,000 บาท/เดือน
+PASS  glossary translation (and blank for an unknown word)  · Thai Massage 60 min | Gel Polish | Volume Lash Extension | Men's Haircut | Body Scrub | Hair Color | 
+PASS  QR keeps Thai characters in a link (UTF-8)  · https://example.com/ร้าน?บริการ=นวดไทย
+PASS  shop name with HTML is drawn as text, never run  · {"flag":false,"imgs":0}
+PASS  javascript: link refused (no QR, export off)  · ลิงก์ไม่ถูกต้อง ต้องขึ้นต้นด้วย https://
+PASS  data still there after reload (localStorage only)  · 02-123-4567
+PASS  "ลบข้อมูลในเครื่องนี้" clears it  · null
+
+== desktop-1280 ==
+PASS  desktop-1280 massage: one shared record saved in this browser  · 4 services, template m1
+PASS  desktop-1280 massage menu: PNG export  · bookease-menu-2026-12-07.png 1240×1754 167 KB
+PASS  desktop-1280 massage menu: PDF export  · bookease-menu-2026-12-07.pdf page 419.53×595.28 pt, image 1240×1754 127 KB
+PASS  desktop-1280 massage promo: PNG export  · bookease-promo-2026-12-07.png 1240×1754 129 KB
+PASS  desktop-1280 massage promo: PDF export  · bookease-promo-2026-12-07.pdf page 419.53×595.28 pt, image 1240×1754 116 KB
+PASS  desktop-1280 massage promo: QR in PNG decodes to the exact link  · got https://lin.ee/AbC123x
+PASS  desktop-1280 massage promo: QR in PDF decodes to the exact link  · got https://lin.ee/AbC123x
+PASS  desktop-1280 massage review: PNG export  · bookease-review-2026-12-07.png 1240×1754 116 KB
+PASS  desktop-1280 massage review: PDF export  · bookease-review-2026-12-07.pdf page 419.53×595.28 pt, image 1240×1754 133 KB
+PASS  desktop-1280 massage review: QR in PNG decodes to the exact link  · got https://g.page/r/CdEf1234567890AB/review
+PASS  desktop-1280 massage review: QR in PDF decodes to the exact link  · got https://g.page/r/CdEf1234567890AB/review
+PASS  desktop-1280 massage line: PNG export  · bookease-line-2026-12-07.png 1240×1754 105 KB
+PASS  desktop-1280 massage line: PDF export  · bookease-line-2026-12-07.pdf page 419.53×595.28 pt, image 1240×1754 112 KB
+PASS  desktop-1280 massage line: QR in PNG decodes to the exact link  · got https://lin.ee/AbC123x
+PASS  desktop-1280 massage line: QR in PDF decodes to the exact link  · got https://lin.ee/AbC123x
+PASS  desktop-1280 massage site: PNG export  · bookease-site-2026-12-07.png 1080×1920 752 KB
+PASS  desktop-1280 massage site: PDF export  · bookease-site-2026-12-07.pdf page 300×533.33 pt, image 1080×1920 153 KB
+PASS  desktop-1280 massage site: links to the existing BookEase site flow  · ../../
+PASS  desktop-1280 massage site: send to BookEase only after consent  · before true, after false
+PASS  desktop-1280 massage rent: PNG export  · bookease-rent-2026-12-07.png 1240×1754 196 KB
+PASS  desktop-1280 massage rent: PDF export  · bookease-rent-2026-12-07.pdf page 419.53×595.28 pt, image 1240×1754 165 KB
+PASS  desktop-1280 nail: one shared record saved in this browser  · 5 services, template n1
+PASS  desktop-1280 nail menu: PNG export  · bookease-menu-2026-12-07.png 1240×1754 163 KB
+PASS  desktop-1280 nail menu: PDF export  · bookease-menu-2026-12-07.pdf page 419.53×595.28 pt, image 1240×1754 125 KB
+PASS  desktop-1280 nail promo: PNG export  · bookease-promo-2026-12-07.png 1240×1754 113 KB
+PASS  desktop-1280 nail promo: PDF export  · bookease-promo-2026-12-07.pdf page 419.53×595.28 pt, image 1240×1754 92 KB
+PASS  desktop-1280 nail promo: QR in PNG decodes to the exact link  · got https://line.me/R/ti/p/@nailbyploy
+PASS  desktop-1280 nail promo: QR in PDF decodes to the exact link  · got https://line.me/R/ti/p/@nailbyploy
+PASS  desktop-1280 nail review: PNG export  · bookease-review-2026-12-07.png 1240×1754 122 KB
+PASS  desktop-1280 nail review: PDF export  · bookease-review-2026-12-07.pdf page 419.53×595.28 pt, image 1240×1754 148 KB
+PASS  desktop-1280 nail review: QR in PNG decodes to the exact link  · got https://search.google.com/local/writereview?placeid=ChIJPxz0o_iZ4jARqOODkDRBYCw
+PASS  desktop-1280 nail review: QR in PDF decodes to the exact link  · got https://search.google.com/local/writereview?placeid=ChIJPxz0o_iZ4jARqOODkDRBYCw
+PASS  desktop-1280 nail line: PNG export  · bookease-line-2026-12-07.png 1240×1754 105 KB
+PASS  desktop-1280 nail line: PDF export  · bookease-line-2026-12-07.pdf page 419.53×595.28 pt, image 1240×1754 128 KB
+PASS  desktop-1280 nail line: QR in PNG decodes to the exact link  · got https://line.me/R/ti/p/@nailbyploy
+PASS  desktop-1280 nail line: QR in PDF decodes to the exact link  · got https://line.me/R/ti/p/@nailbyploy
+PASS  desktop-1280 nail site: PNG export  · bookease-site-2026-12-07.png 1080×1920 810 KB
+PASS  desktop-1280 nail site: PDF export  · bookease-site-2026-12-07.pdf page 300×533.33 pt, image 1080×1920 156 KB
+PASS  desktop-1280 nail site: links to the existing BookEase site flow  · ../../site/?p=ChIJPxz0o_iZ4jARqOODkDRBYCw
+PASS  desktop-1280 nail site: send to BookEase only after consent  · before true, after false
+PASS  desktop-1280 nail rent: PNG export  · bookease-rent-2026-12-07.png 1240×1754 200 KB
+PASS  desktop-1280 nail rent: PDF export  · bookease-rent-2026-12-07.pdf page 419.53×595.28 pt, image 1240×1754 169 KB
+PASS  no console errors on the page
+
+robot fill times (ms): {"mobile-390/massage fill (robot)":793,"mobile-390/nail fill (robot)":677,"desktop-1280/massage fill (robot)":718,"desktop-1280/nail fill (robot)":908}
+
+TOTAL  108 passed, 0 failed
