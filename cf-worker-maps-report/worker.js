@@ -452,6 +452,14 @@ async function buildReport(env, placeId, catId, areaId, spacing = SPACING_M) {
     };
   });
 
+  // The TOP 10 comes from the ranked search (IDs only, several pages); the detail search returns only its first 20.
+  // A shop in the TOP 10 but not in those 20 had no name on the page ("ดูใน Google Maps", Art 2026-12-10): ask for it.
+  const missing = [...new Set(keywords.flatMap((k) => k.top10))].filter((id) => !places[id]).slice(0, 10);
+  await Promise.all(missing.map((id) => google(env, `places/${encodeURIComponent(id)}`,
+    'id,displayName,formattedAddress,location,googleMapsUri,rating,userRatingCount,websiteUri')
+    .then((p) => { places[id] = { ...slim(p), detail: true }; })
+    .catch((e) => console.error('[maps-report] top10 detail', id, e && e.message))));
+
   return {
     version: 10,
     checkedAt: new Date().toISOString(),
