@@ -102,9 +102,10 @@ h2{font-size:20px;font-weight:800;line-height:1.3;text-wrap:balance}
 .bld li:last-child{border-bottom:0}
 .bld li b{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bld li small{color:var(--ink-3);font-size:12.5px}
-.bld .mk{font:700 13.5px Sarabun;color:var(--blue);text-decoration:none;white-space:nowrap}
+.bld .bmk{font:700 13.5px Sarabun;color:var(--blue);text-decoration:none;white-space:nowrap}
+.bld li small a{color:var(--ink-3);text-decoration:underline;text-underline-offset:2px}
 @media (max-width:520px){.bld li{grid-template-columns:1fr;gap:2px}.bld li b{white-space:normal}}
-.bld .mk:hover{text-decoration:underline;text-underline-offset:3px}
+.bld .bmk:hover{text-decoration:underline;text-underline-offset:3px}
 .ph{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:22px;background:#fff;width:100%;max-width:240px;height:400px}
 .ph iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0}
 .after-g{display:grid;grid-template-columns:1fr 1fr 1.1fr;gap:22px;margin-top:12px;align-items:start}
@@ -866,7 +867,7 @@ async function loadBuildings(s) {
   const dist = (x) => (x < 60 ? 'อาคารเดียวกัน / ติดกัน' : `ห่าง ${Math.round(x / 10) * 10} ม.`);
   box.innerHTML = `<h2>โรงแรมและคอนโดใกล้ร้าน</h2><p class="sub">${list.length} แห่งในระยะ 800 ม. · ข้อมูลจาก Google</p>
     <ul>${list.map((p) => `<li><div><b>${esc(p.name)}</b><small>${dist(m(p))} · <a href="${esc(p.mapsUrl || mapsLink(p.id))}" target="_blank" rel="noopener">ดูบนแผนที่</a></small></div>
-      <a class="mk" href="menu/?b=${encodeURIComponent(p.id)}&shop=${encodeURIComponent(s.id)}&edit=1" target="_blank" rel="noopener">ร้านบริการใกล้ฉัน →</a></li>`).join('')}</ul>
+      <a class="bmk" href="menu/?b=${encodeURIComponent(p.id)}&shop=${encodeURIComponent(s.id)}&edit=1" target="_blank" rel="noopener">ร้านบริการใกล้ฉัน →</a></li>`).join('')}</ul>
     <div class="guest"><div class="ph" data-w="390" data-h="1300"><iframe src="directory/?b=${encodeURIComponent(list[0].id)}&embed=1" title="หน้าที่แขกสแกนเห็น" loading="lazy"></iframe></div>
       <p><b>คนที่ ${esc(list[0].name)} สแกน QR แล้วเห็นแบบนี้</b>ร้านคุณอยู่ในรายการบริการใกล้ที่พัก เราทำเมนูนี้ให้ฟรี</p></div>`;
   box.hidden = false;
