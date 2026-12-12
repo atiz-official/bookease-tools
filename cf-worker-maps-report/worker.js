@@ -1095,6 +1095,8 @@ export async function directoryClaim(env, request, body) {
   const contactName = String(body.contactName || '').trim().slice(0, 80);
   const phone = normaliseThaiPhone(body.phone);
   const role = ['owner', 'manager', 'staff'].includes(body.role) ? body.role : 'owner';
+  // 'claim' = this is my clinic · 'logo-change' / 'logo-remove' = the logo we show is wrong or unwanted
+  const kind = ['claim', 'logo-change', 'logo-remove'].includes(body.request) ? body.request : 'claim';
   if (!clinicName || !clinicId || !phone) return { status: 400, body: { error: 'missing_fields' } };
   if (!env.ATIZ_ONE_CAPTURE_SECRET) {
     console.error('[directory/claim] ATIZ_ONE_CAPTURE_SECRET is not set; refusing');
@@ -1115,7 +1117,7 @@ export async function directoryClaim(env, request, body) {
     body: JSON.stringify({
       source: 'website', product: 'Dr.Ease', businessType: 'clinic', channelDetail: 'bookease-directory-claim',
       customerName: contactName || clinicName, phone,
-      text: `อ้างสิทธิ์คลินิกในไดเรกทอรี bookease: ${clinicName}${area ? ` (${area})` : ''} · ${roleTh} · https://bookease.co${page}`,
+      text: `${{ claim: 'อ้างสิทธิ์คลินิก', 'logo-change': 'ขอเปลี่ยนโลโก้', 'logo-remove': 'ขอเอาโลโก้ออก' }[kind]}ในไดเรกทอรี bookease: ${clinicName}${area ? ` (${area})` : ''} · ${roleTh} · https://bookease.co${page}`,
     }),
   });
   if (!res.ok) {
@@ -1123,7 +1125,7 @@ export async function directoryClaim(env, request, body) {
     return { status: 502, body: { error: 'lead_not_saved' } };
   }
   const saved = await res.json();
-  await env.REPORTS.put(`claim:log:${Date.now()}:${clinicId}`, JSON.stringify({ clinicId, clinicName, area, role, page, lead: saved.leadNumber || saved.lead_number || saved.id || null }),
+  await env.REPORTS.put(`claim:log:${Date.now()}:${clinicId}`, JSON.stringify({ clinicId, clinicName, area, role, kind, page, lead: saved.leadNumber || saved.lead_number || saved.id || null }),
     { expirationTtl: 180 * 86400 });
   return { status: 200, body: { ok: true } };
 }

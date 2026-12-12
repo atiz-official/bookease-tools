@@ -41,6 +41,12 @@ assert.equal(sent[0].headers['x-capture-secret'], 's3cret');
 assert.equal(sent[0].body.phone, '+66812345678');
 assert.equal(sent[0].body.product, 'Dr.Ease');
 assert.match(sent[0].body.text, /Ace Clinic Thailand \(วัฒนา\)/);
+assert.match(sent[0].body.text, /^อ้างสิทธิ์คลินิก/);
+// logo removal request -> lead text says so; unknown kinds fall back to claim
+assert.equal((await call(env, { ...good, request: 'logo-remove' }, '9.9.9.9')).status, 200);
+assert.match(sent[1].body.text, /^ขอเอาโลโก้ออก/);
+assert.equal((await call(env, { ...good, request: 'drop table' }, '9.9.9.8')).status, 200);
+assert.match(sent[2].body.text, /^อ้างสิทธิ์คลินิก/);
 // rate limit: 5 per IP per day
 for (let i = 0; i < 4; i++) assert.equal((await call(env, good)).status, 200);
 assert.equal((await call(env, good)).status, 429);
